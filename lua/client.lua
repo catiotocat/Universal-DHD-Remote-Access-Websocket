@@ -1,6 +1,6 @@
 -- This program was designed to run inside of CraftOS-PC
 -- You can download CraftOS-PC from https://www.craftos-pc.cc/
-local programVersion = "2.8.4"
+local programVersion = "2.8.5"
 
 if not term then --Check if the program is running inside CraftOS-PC
 	print("This program was designed to run inside of CraftOS-PC")
@@ -1266,7 +1266,7 @@ local function wsHandler(event)
 		if event[3] == "INPUT USER" then
 			-- programVars.ws.send(config.accessKey)
 		else
-			local packet, err = textutils.unserializeJSON(event[3],{parse_empty_array=true})
+			local packet, err = textutils.unserializeJSON(event[3],{parse_empty_array=false})
 			if packet.type == "perms" then
 				data.perms = packet
 				for i, slot in pairs(data.wsList) do
@@ -1338,7 +1338,7 @@ local function wsHandler(event)
 			end
 		end
 	elseif event[2] == addApiKey(config.realtimeURL) then --sgn realtime socket
-		local packet, err = textutils.unserializeJSON(event[3],{parse_empty_array=true})
+		local packet, err = textutils.unserializeJSON(event[3],{parse_empty_array=false})
 		--try to find match
 		local idToFind = packet.row.id
 		local matchindex = 0
@@ -1658,7 +1658,7 @@ end
 local function apiHandler(event)
 	data.apiList = {}
 	if event[1] == "http_success" then
-		local success, err = textutils.unserializeJSON(event[3].readAll(),{parse_empty_array=true})
+		local success, err = textutils.unserializeJSON(event[3].readAll(),{parse_empty_array=false})
 		if success then
 			data.apiList = success
 		else
