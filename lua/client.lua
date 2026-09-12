@@ -1,6 +1,6 @@
 -- This program was designed to run inside of CraftOS-PC
 -- You can download CraftOS-PC from https://www.craftos-pc.cc/
-local programVersion = "2.8.3"
+local programVersion = "2.8.4"
 
 if not term then --Check if the program is running inside CraftOS-PC
 	print("This program was designed to run inside of CraftOS-PC")
@@ -1539,7 +1539,7 @@ local function mouseHandler(event)
 						end
 					end
 				else
-					programVars.ws.send("-QUERY")
+					pcall(programVars.ws.send,"-QUERY")
 				end
 			elseif windName == "gateList" then
 				if mx == windx then --Arrow Buttons
