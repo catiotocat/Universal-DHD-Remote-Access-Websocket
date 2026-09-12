@@ -1266,7 +1266,7 @@ local function wsHandler(event)
 		if event[3] == "INPUT USER" then
 			-- programVars.ws.send(config.accessKey)
 		else
-			local packet, err = textutils.unserializeJSON(event[3])
+			local packet, err = textutils.unserializeJSON(event[3],{parse_empty_array=true})
 			if packet.type == "perms" then
 				data.perms = packet
 				for i, slot in pairs(data.wsList) do
@@ -1338,7 +1338,7 @@ local function wsHandler(event)
 			end
 		end
 	elseif event[2] == addApiKey(config.realtimeURL) then --sgn realtime socket
-		local packet, err = textutils.unserializeJSON(event[3])
+		local packet, err = textutils.unserializeJSON(event[3],{parse_empty_array=true})
 		--try to find match
 		local idToFind = packet.row.id
 		local matchindex = 0
@@ -1658,7 +1658,7 @@ end
 local function apiHandler(event)
 	data.apiList = {}
 	if event[1] == "http_success" then
-		local success, err = textutils.unserializeJSON(event[3].readAll())
+		local success, err = textutils.unserializeJSON(event[3].readAll(),{parse_empty_array=true})
 		if success then
 			data.apiList = success
 		else
