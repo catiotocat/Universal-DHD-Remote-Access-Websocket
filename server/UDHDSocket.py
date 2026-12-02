@@ -2,6 +2,7 @@ import asyncio
 from ws_runner import ws_runner
 from websockets.asyncio.server import serve
 from urllib import parse
+from LuaFileManager import LuaFileManager
 
 class UDHDSocket():
     def __init__(self,config):
@@ -9,12 +10,26 @@ class UDHDSocket():
         self.clients = []
         self.connections = []
         self.config = config
+        self.luaFileManager = LuaFileManager(config.get_lua_dir())
 
-    async def serve(self,port):
-        await serve(self.socketHandler,"",port,process_request=self.requestHandler)
+    async def serve(self):
+        await serve(self.socketHandler,"",config.get_port(),process_request=self.requestHandler)
 
     async def requestHandler(self,connection,request):
-        pass
+        print(request.path)
+        if(request.path == "/installer.lua"):
+            file = open(installerFilePath)
+            filedata = file.read()
+            file.close()
+            return connection.respond(200,filedata)
+        elif(request.path == "/client.lua"):
+            file = open(luaFilePath)
+            filedata = file.read()
+            file.close()
+            return connection.respond(200,filedata)
+        elif(request.path != "/"):
+            return connection.respond(404,"File Not Found")
+        return None
 
     async def socketHandler(self,websocket):
         newSocket = ws_runner(websocket)
