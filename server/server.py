@@ -8,7 +8,7 @@ from datetime import datetime
 from websockets.asyncio.server import serve
 import logoutput
 from ConfigHandler import ConfigHandler
-
+from FileServeHandler import FileServeHandler
 publicAccessKey = "public"
 
 mypath = os.path.dirname(os.path.realpath(__file__))
@@ -24,6 +24,9 @@ maxSlotCount = 100
 
 global restrictDataAccess
 restrictDataAccess = False
+
+global FileHandler
+FileHandler = FileServeHandler(mypath+"/lua/")
 # load user config file
 
 def loadConfig(config):
