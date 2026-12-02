@@ -70,6 +70,9 @@ class UDHDSocket():
                             "admin": is_user_admin,
                             "bypass": is_user_bypass
                         }
+                        self.clients.append(newSocket)
+                        newSocket.status = "CLIENT_RUN"
+                        await newSocket.recv_loop(self.generic_run_check,self.generic_message_handler,self.generic_error_handler,timeout=None)
                     else:
                         raise BadTypeError(f"Type '{data[type]}' is not valid for init.")
                 except json.JSONDecodeError:
@@ -100,12 +103,41 @@ class UDHDSocket():
                 socket.status = "INIT_TIMEOUT"
             else:
                 socket.status = "INIT_FAIL"
-        pass
+        elif socket.status == "UDHD_RUN":
+            if isinstance(ex,asyncio.TimeoutError):
+                socket.status = "UDHD_TIMEOUT"
+                print(f"UDHD client {socket.id} Timeout. Disconnecting.")
+                socket.end("Timeout")
+                self.connections.remove(socket)
+                self.stargates.remove(socket)
+            else:
+                socket.status = "UDHD_ERROR"
+                print(f"UDHD client {socket.id} Unspecified Error. Disconnecting.")
+                print(f"DETAILS: {type(ex)}: {ex}")
+                socket.end("Internal Server Error")
+                self.connections.remove(socket)
+                self.stargates.remove(socket)
+        elif socket.status == "CLIENT_RUN":
+            socket.status = "CLIENT_ERROR"
+            print(f"Client {socket.id} Unspecified Error. Disconnecting.")
+            print(f"DETAILS: {type(ex)}: {ex}")
+            socket.end("Internal Server Error")
+            self.connections.remove(socket)
+            self.clients.remove(socket)
+        else:
+            print("Cannot Handle Exception: Unexpected Status. Re-Raising...")
+            raise ex
+            
 
     async def generic_message_handler(self,socket,msg):
+        if socket.status == "UDHD_RUN":
+            pass
+        elif socket.status == "CLIENT_RUN":
+            pass
         pass
 
     async def generic_run_check(self,socket):
         if socket.status == "END":
             return False
-        pass
+        else:
+            return True
