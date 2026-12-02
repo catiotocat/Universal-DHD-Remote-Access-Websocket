@@ -6,6 +6,7 @@ class UDHDSocket():
     def __init__(self,config):
         self.stargates = []
         self.clients = []
+        self.connections = []
         self.config = config
 
     async def serve(self,port):
@@ -15,4 +16,17 @@ class UDHDSocket():
         pass
 
     async def socketHandler(self,websocket):
+        newSocket = ws_runner(websocket)
+        self.connections.append(newSocket)
+        newSocket.send_msg("INPUT USER")
+        msg = await newSocket.recv_one()
+        pass
+
+    async def generic_error_handler(self,socket,ex):
+        pass
+
+    async def generic_message_handler(self,socket,msg):
+        pass
+
+    async def generic_run_check(self,socket):
         pass

@@ -5,6 +5,7 @@ class ws_runner():
     def __init__(self,websocket):
         self.websocket = websocket
         self.id = uuid.uuid4()
+        self.status = "INIT"
 
     async def recv_loop(self,runcheck_handler,message_handler,error_handler,timeout=40):
         while runcheck_handler(self):
@@ -14,6 +15,14 @@ class ws_runner():
                     await message_handler(self,msg)
             except Exception as ex:
                 await error_handler(self,ex)
+
+    async def recv_one(self,error_handler,timeout=40):
+        try:
+            async with asyncio.timeout(timeout):
+                msg = await self.websocket.recv()
+                return msg
+        except Exception as ex:
+            await error_handler(self,ex)
 
     async def send_msg(self,message,error_handler):
         try:
