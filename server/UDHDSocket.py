@@ -34,6 +34,8 @@ class UDHDSocket():
             if msg == "-UPDATE" or msg == "-UPDATE_DEV":
                 # Legacy Update
                 await self.luaFileManager.doLegacyUpdate(newSocket)
+                if newSocket.status != "END":
+                    await newSocket.end()
                 self.connections.remove(newSocket)
         elif newSocket.status == "INIT_TIMEOUT":
             await newSocket.end("Init Timeout")
