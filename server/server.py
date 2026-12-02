@@ -22,7 +22,5 @@ async def main():
     driver = UDHDSocket(config)
     await driver.serve()
 
-
-
 if __name__ == "__main__":
     asyncio.run(main())
