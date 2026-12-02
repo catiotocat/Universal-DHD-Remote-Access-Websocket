@@ -2,3 +2,4 @@ config/config.json
 layout.json
 ignored/*
 ignored
+server/__pycache__
