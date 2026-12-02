@@ -1,6 +1,6 @@
 class MissingFieldError(Exception):
     def __init__(self,field):
-        self.message = f"Missing Field: {field}"
+        self.message = f"Missing '{field}' field."
 
     def __str__(self):
         return self.message

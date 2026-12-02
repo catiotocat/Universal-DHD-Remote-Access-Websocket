@@ -58,11 +58,7 @@ class UDHDSocket():
                     print(f"Bad Init Message: JSON Decode Error. Disconnecting client {newSocket.id}")
                     newSocket.end("Bad Init Message: JSON Decode Error. Disconnecting.")
                     self.connections.remove(newSocket)
-                except MissingFieldError:
-                    print(f"Bad Init Message: Missing 'type' field. Disconnecting client {newSocket.id}")
-                    newSocket.end("Bad Init Message: Missing 'type' field. Disconnecting.")
-                    self.connections.remove(newSocket)
-                except BadTypeError as ex:
+                except (MissingFieldError, BadTypeError) as ex:
                     print(f"Bad Init Message: {str(ex)} Disconnecting client {newSocket.id}")
                     newSocket.end(f"Bad Init Message: {str(ex)} Disconnecting.")
                     self.connections.remove(newSocket)
