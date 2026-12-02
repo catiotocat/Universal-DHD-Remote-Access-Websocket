@@ -51,11 +51,25 @@ class UDHDSocket():
                         if not "access_key" in data:
                             raise MissingFieldError("access_key")
                     elif data["type"] == "client_init":
+                        #client handler
                         if not "keys" in data:
                             raise MissingFieldError("keys")
-                        
-                        #client handler
-                        pass
+                        rawMode = False
+                        if "raw" in data:
+                            rawMode = data["raw"]
+                        is_user_admin = False
+                        is_user_bypass = False
+                        for key in data["keys"]:
+                            if self.config.isAdmin(key):
+                                is_user_admin = True
+                            if self.config.isBypass(key):
+                                is_user_bypass = True
+                        newSocket.extData = {
+                            "keys": data["keys"],
+                            "raw": rawMode,
+                            "admin": is_user_admin,
+                            "bypass": is_user_bypass
+                        }
                     else:
                         raise BadTypeError(f"Type '{data[type]}' is not valid for init.")
                 except json.JSONDecodeError:

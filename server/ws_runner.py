@@ -6,6 +6,7 @@ class ws_runner():
         self.websocket = websocket
         self.id = uuid.uuid4()
         self.status = "INIT"
+        self.extData = None
 
     async def recv_loop(self,runcheck_handler,message_handler,error_handler,timeout=40):
         while await runcheck_handler(self):
