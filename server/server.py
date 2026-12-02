@@ -6,6 +6,8 @@ import json
 from urllib import parse
 from datetime import datetime
 from websockets.asyncio.server import serve
+import logoutput
+from ConfigHandler import ConfigHandler
 
 publicAccessKey = "public"
 
@@ -13,19 +15,6 @@ mypath = os.path.dirname(os.path.realpath(__file__))
 print(mypath)
 luaFilePath = mypath+"/lua/client.lua"
 installerFilePath = mypath+"/lua/installer.lua"
-
-defaultconfig = {
-		"key":publicAccessKey,
-		"slotListType":"whitelist",
-		"slotList":[],
-		"canControlExtras":False,
-		"allowAddresses":[],
-		"allowKeys":[],
-		"keyEnabled":True,
-	}
-clientConfig = [
-	defaultconfig,
-]
 
 adminKeys = []
 bypassKeys = []
