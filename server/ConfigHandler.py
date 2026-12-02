@@ -58,3 +58,9 @@ class ConfigHandler():
                 self.requireKeyToView = True
                 print("Gates are forced to hidden")
         print("File Load Completed")
+
+    def isAdmin(self,key):
+        return key in self.adminKeys
+
+    def isBypass(self,key):
+        return (key in self.bypassKeys) or (key in self.adminKeys)
