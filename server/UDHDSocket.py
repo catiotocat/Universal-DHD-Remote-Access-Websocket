@@ -48,8 +48,12 @@ class UDHDSocket():
                         raise MissingFieldError("type")
                     if data["type"] == "stargate":
                         #UDHD Handler
-                        pass
+                        if not "access_key" in data:
+                            raise MissingFieldError("access_key")
                     elif data["type"] == "client_init":
+                        if not "keys" in data:
+                            raise MissingFieldError("keys")
+                        
                         #client handler
                         pass
                     else:
