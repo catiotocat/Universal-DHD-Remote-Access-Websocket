@@ -31,8 +31,8 @@ class UDHDSocket():
         newSocket = ws_runner(websocket)
         print(f"Client connected: {newSocket.id}")
         self.connections.append(newSocket)
-        await newSocket.send_msg("INPUT USER",self.generic_error_handler)
-        msg = await newSocket.recv_one(self.generic_error_handler)
+        await newSocket.send_msg("INPUT USER",self.error_handler)
+        msg = await newSocket.recv_one(self.error_handler)
         if newSocket.status == "INIT":
             if msg == "-UPDATE" or msg == "-UPDATE_DEV":
                 # Legacy Update
@@ -50,6 +50,18 @@ class UDHDSocket():
                         #UDHD Handler
                         if not "access_key" in data:
                             raise MissingFieldError("access_key")
+                        if len(self.stargates) >= self.config.slotLimit:
+                            print(f"Cannot initialize stargate {newSocket.id}: Limit reached. Disconnecting.")
+                            newSocket.end("Cannot initialize stargate: Limit reached.")
+                            self.connections.remove(newSocket)
+                        else:
+                            newSocket.extData = {
+                                "key": data["access_key"],
+                                "public": self.config.isPublic(data["access_key"])
+                            }
+                            self.stargates.append(newSocket)
+                            newSocket.status = "UDHD_RUN"
+                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=40)
                     elif data["type"] == "client_init":
                         #client handler
                         if not "keys" in data:
@@ -72,7 +84,7 @@ class UDHDSocket():
                         }
                         self.clients.append(newSocket)
                         newSocket.status = "CLIENT_RUN"
-                        await newSocket.recv_loop(self.generic_run_check,self.generic_message_handler,self.generic_error_handler,timeout=None)
+                        await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=None)
                     else:
                         raise BadTypeError(f"Type '{data[type]}' is not valid for init.")
                 except json.JSONDecodeError:
@@ -97,7 +109,7 @@ class UDHDSocket():
             await newSocket.end()
             self.connections.remove(newSocket)
 
-    async def generic_error_handler(self,socket,ex):
+    async def error_handler(self,socket,ex):
         if socket.status == "INIT":
             if isinstance(ex,asyncio.TimeoutError):
                 socket.status = "INIT_TIMEOUT"
@@ -129,14 +141,14 @@ class UDHDSocket():
             raise ex
             
 
-    async def generic_message_handler(self,socket,msg):
+    async def message_handler(self,socket,msg):
         if socket.status == "UDHD_RUN":
             pass
         elif socket.status == "CLIENT_RUN":
             pass
         pass
 
-    async def generic_run_check(self,socket):
+    async def run_check(self,socket):
         if socket.status == "END":
             return False
         else:
