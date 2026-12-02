@@ -29,3 +29,15 @@ class ws_runner():
             await self.websocket.send(message)
         except Exception as ex:
             await error_handler(self,ex)
+
+    async def end(self,reason=None):
+        self.status = "END"
+        if reason != None:
+            try:
+                self.websocket.send(reason)
+            except:
+                pass
+        try:
+            self.websocket.close()
+        except:
+            pass

@@ -20,13 +20,21 @@ class UDHDSocket():
         self.connections.append(newSocket)
         newSocket.send_msg("INPUT USER")
         msg = await newSocket.recv_one()
+        if newSocket.status == "INIT":
+            pass
+        else:
+            newSocket.end()
         pass
 
     async def generic_error_handler(self,socket,ex):
+        if socket.status == "INIT":
+            socket.status = "INIT_FAIL"
         pass
 
     async def generic_message_handler(self,socket,msg):
         pass
 
     async def generic_run_check(self,socket):
+        if socket.status == "END":
+            return False
         pass
