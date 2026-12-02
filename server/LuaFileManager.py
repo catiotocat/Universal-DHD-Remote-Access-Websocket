@@ -28,3 +28,5 @@ class LuaFileManager():
 
     async def updateFailHandler(self,socket,ex):
         socket.status = "UPDATE_ERR"
+        print("An exception occurred while handling legacy client update:")
+        print(f"{type(ex)}: {ex}")
