@@ -8,7 +8,7 @@ class ws_runner():
         self.status = "INIT"
 
     async def recv_loop(self,runcheck_handler,message_handler,error_handler,timeout=40):
-        while runcheck_handler(self):
+        while await runcheck_handler(self):
             try:
                 async with asyncio.timeout(timeout):
                     msg = await self.websocket.recv()
@@ -34,10 +34,10 @@ class ws_runner():
         self.status = "END"
         if reason != None:
             try:
-                self.websocket.send(reason)
+                await self.websocket.send(reason)
             except:
                 pass
         try:
-            self.websocket.close()
+            await self.websocket.close()
         except:
             pass

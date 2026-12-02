@@ -18,14 +18,16 @@ class UDHDSocket():
     async def socketHandler(self,websocket):
         newSocket = ws_runner(websocket)
         self.connections.append(newSocket)
-        newSocket.send_msg("INPUT USER",self.generic_error_handler)
+        await newSocket.send_msg("INPUT USER",self.generic_error_handler)
         msg = await newSocket.recv_one(self.generic_error_handler)
         if newSocket.status == "INIT":
             pass
         elif newSocket.status == "INIT_TIMEOUT":
-            newSocket.end("Init Timeout")
+            await newSocket.end("Init Timeout")
+            self.connections.remove(newSocket)
         else:
-            newSocket.end()
+            await newSocket.end()
+            self.connections.remove(newSocket)
         pass
 
     async def generic_error_handler(self,socket,ex):
