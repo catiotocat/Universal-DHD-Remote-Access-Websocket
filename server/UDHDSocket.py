@@ -10,10 +10,10 @@ class UDHDSocket():
         self.clients = []
         self.connections = []
         self.config = config
-        self.luaFileManager = LuaFileManager(self.config.get_lua_dir())
+        self.luaFileManager = LuaFileManager(self.config.luaPath)
 
     async def serve(self):
-        await serve(self.socketHandler,"",self.config.get_port(),process_request=self.requestHandler)
+        await serve(self.socketHandler,"",self.config.port,process_request=self.requestHandler)
 
     async def requestHandler(self,connection,request):
         print(request.path)
