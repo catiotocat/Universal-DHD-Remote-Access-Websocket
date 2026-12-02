@@ -31,14 +31,16 @@ class UDHDSocket():
         await newSocket.send_msg("INPUT USER",self.generic_error_handler)
         msg = await newSocket.recv_one(self.generic_error_handler)
         if newSocket.status == "INIT":
-            pass
+            if msg == "-UPDATE" or msg == "-UPDATE_DEV":
+                # Legacy Update
+                await self.luaFileManager.doLegacyUpdate(newSocket)
+                self.connections.remove(newSocket)
         elif newSocket.status == "INIT_TIMEOUT":
             await newSocket.end("Init Timeout")
             self.connections.remove(newSocket)
         else:
             await newSocket.end()
             self.connections.remove(newSocket)
-        pass
 
     async def generic_error_handler(self,socket,ex):
         if socket.status == "INIT":
