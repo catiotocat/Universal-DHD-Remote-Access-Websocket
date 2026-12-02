@@ -19,5 +19,3 @@ class FileServeHandler():
             await websocket.send("ERROR: EXCEPTION OCCURRED")
         await asyncio.sleep(1)
         await websocket.close()
-
-    

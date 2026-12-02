@@ -329,17 +329,6 @@ async def broadcastPerms():
 		}
 		await client["Websocket"].send(json.dumps(raw))
 
-async def serveUpdate(websocket):
-	await asyncio.sleep(1)
-	try:
-		file = open(luaFilePath)
-		await websocket.send(file.read())
-		file.close()
-	except:
-		await websocket.send("ERROR: EXCEPTION OCCURRED")
-	await asyncio.sleep(1)
-	await websocket.close()
-
 async def handleStargate(websocket,initialMessage):
 	try:
 		x = json.loads(initialMessage)
@@ -515,7 +504,7 @@ async def handler(websocket):
 	await websocket.send("INPUT USER")
 	user = await websocket.recv()
 	if user == "-UPDATE" or user == "-UPDATE_DEV":
-		await serveUpdate(websocket)
+		await FileHandler.serve_via_websocket(websocket)
 	elif user.startswith("{") and user.endswith("}"): #Stargate
 		await doClientTypeCheck(websocket,user)
 	elif user.startswith("[") and user.endswith("]"): #Client
@@ -528,15 +517,9 @@ async def handleRequest(connection,request):
 	# for i in request.headers.raw_items():
 	# 	print(i)
 	if(request.path == "/installer.lua"):
-		file = open(installerFilePath)
-		filedata = file.read()
-		file.close()
-		return connection.respond(200,filedata)
+		return connection.respond(200,FileHandler.getFile(FileHandler.installer))
 	elif(request.path == "/client.lua"):
-		file = open(luaFilePath)
-		filedata = file.read()
-		file.close()
-		return connection.respond(200,filedata)
+		return connection.respond(200,FileHandler.getFile(FileHandler.client))
 	elif(request.path != "/"):
 		return connection.respond(404,"File Not Found")
 	return None
