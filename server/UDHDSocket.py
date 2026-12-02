@@ -4,6 +4,7 @@ from websockets.asyncio.server import serve
 from urllib import parse
 from LuaFileManager import LuaFileManager
 import json
+from Exceptions import MissingFieldError, BadTypeError
 
 class UDHDSocket():
     def __init__(self,config):
@@ -43,10 +44,29 @@ class UDHDSocket():
             elif msg.startswith("{") and msg.endswith("}"):
                 try:
                     data = json.loads(msg)
+                    if not "type" in data:
+                        raise MissingFieldError("type")
+                    if data["type"] == "stargate":
+                        #UDHD Handler
+                        pass
+                    elif data["type"] == "client_init":
+                        #client handler
+                        pass
+                    else:
+                        raise BadTypeError(f"Type '{data[type]}' is not valid for init.")
                 except json.JSONDecodeError:
                     print(f"Bad Init Message: JSON Decode Error. Disconnecting client {newSocket.id}")
                     newSocket.end("Bad Init Message: JSON Decode Error. Disconnecting.")
                     self.connections.remove(newSocket)
+                except MissingFieldError:
+                    print(f"Bad Init Message: Missing 'type' field. Disconnecting client {newSocket.id}")
+                    newSocket.end("Bad Init Message: Missing 'type' field. Disconnecting.")
+                    self.connections.remove(newSocket)
+                except BadTypeError as ex:
+                    print(f"Bad Init Message: {str(ex)} Disconnecting client {newSocket.id}")
+                    newSocket.end(f"Bad Init Message: {str(ex)} Disconnecting.")
+                    self.connections.remove(newSocket)
+
             else:
                 print(f"Bad Init Message: Incorrect Format. Disconnecting client {newSocket.id}")
                 newSocket.end("Bad Init Message: Incorrect Format. Disconnecting.")
