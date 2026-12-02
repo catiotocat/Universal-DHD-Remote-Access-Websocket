@@ -10,23 +10,17 @@ class UDHDSocket():
         self.clients = []
         self.connections = []
         self.config = config
-        self.luaFileManager = LuaFileManager(config.get_lua_dir())
+        self.luaFileManager = LuaFileManager(self.config.get_lua_dir())
 
     async def serve(self):
-        await serve(self.socketHandler,"",config.get_port(),process_request=self.requestHandler)
+        await serve(self.socketHandler,"",self.config.get_port(),process_request=self.requestHandler)
 
     async def requestHandler(self,connection,request):
         print(request.path)
         if(request.path == "/installer.lua"):
-            file = open(installerFilePath)
-            filedata = file.read()
-            file.close()
-            return connection.respond(200,filedata)
+            return connection.respond(200,self.luaFileManager.getInstaller())
         elif(request.path == "/client.lua"):
-            file = open(luaFilePath)
-            filedata = file.read()
-            file.close()
-            return connection.respond(200,filedata)
+            return connection.respond(200,self.luaFileManager.getClient())
         elif(request.path != "/"):
             return connection.respond(404,"File Not Found")
         return None
