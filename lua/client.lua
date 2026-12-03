@@ -855,7 +855,7 @@ local function drawSlotList()
 	myWindow.setTextColor(colors.white)
 	myWindow.clear()
 	myWindow.setCursorPos(1,1)
-	myWindow.write("Slot List")
+	myWindow.write("UDHD List")
 
 	while ysize+programVars.slotListOffset-2 >= #data.wsListCondensed and not (programVars.slotListOffset <= 0) do
 		programVars.slotListOffset = programVars.slotListOffset - 1
