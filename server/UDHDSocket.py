@@ -54,76 +54,75 @@ class UDHDSocket():
                 if newSocket.status != "END":
                     await newSocket.end()
                 self.connections.remove(newSocket)
-            elif msg.startswith("{") and msg.endswith("}"):
-                try:
-                    data = json.loads(msg)
-                    if not "type" in data:
-                        raise MissingFieldError("type")
-                    if data["type"] == "udhd_init":
-                        #UDHD Handler
-                        if not "access_key" in data:
-                            raise MissingFieldError("access_key")
-                        if len(self.stargates) >= self.config.slotLimit:
-                            print(f"Cannot initialize stargate {newSocket.id}: Limit reached. Disconnecting.")
-                            await newSocket.end("Cannot initialize stargate: Limit reached.")
-                            self.connections.remove(newSocket)
-                        else:
-                            key = parse.unquote_plus(data["access_key"])
-                            newSocket.extData = {
-                                "key": key,
-                                "rawkey": data["access_key"],
-                                "public": self.config.isPublic(key),
-                                "data": None
-                            }
-                            self.stargates.append(newSocket)
-                            newSocket.status = "UDHD_RUN"
-                            await newSocket.send_msg("-QUERY")
-                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=40)
-                    elif data["type"] == "client_init":
-                        #client handler
-                        if not "keys" in data:
-                            raise MissingFieldError("keys")
-                        rawMode = False
-                        if "raw" in data:
-                            rawMode = data["raw"]
-                        unsafeMode = False
-                        if "unsafe" in data:
-                            unsafeMode = data["unsafe"]
-                        is_user_admin = False
-                        is_user_bypass = False
-                        keys = []
-                        for key in data["keys"]:
-                            keys.append(parse.unquote_plus(key))
-                        for key in keys:
-                            if self.config.isAdmin(key):
-                                is_user_admin = True
-                            if self.config.isBypass(key):
-                                is_user_bypass = True
-                        newSocket.extData = {
-                            "keys": keys,
-                            "raw": rawMode,
-                            "admin": is_user_admin,
-                            "bypass": is_user_bypass,
-                            "unsafe": unsafeMode
-                        }
-                        self.clients.append(newSocket)
-                        newSocket.status = "CLIENT_RUN"
-                        await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=None)
-                    else:
-                        raise BadTypeError(f"Type '{data[type]}' is not valid for init.")
-                except json.JSONDecodeError:
-                    print(f"Bad Init Message: JSON Decode Error. Disconnecting client {newSocket.id}")
-                    await newSocket.end("Bad Init Message: JSON Decode Error. Disconnecting.")
-                    self.connections.remove(newSocket)
-                except (MissingFieldError, BadTypeError) as ex:
-                    print(f"Bad Init Message: {str(ex)} Disconnecting client {newSocket.id}")
-                    await newSocket.end(f"Bad Init Message: {str(ex)} Disconnecting.")
-                    self.connections.remove(newSocket)
-
+                return
             else:
-                print(f"Bad Init Message: Incorrect Format. Disconnecting client {newSocket.id}")
-                newSocket.end("Bad Init Message: Incorrect Format. Disconnecting.")
-                self.connections.remove(newSocket)
+                success, info, data = self.decodeJSONMessage(msg)
+                if not success:
+                    print(f"Bad Init Message: {info}. Disconnecting client {newSocket.id}")
+                    await newSocket.end(f"Bad Init Message: {info}. Disconnecting.")
+                    self.connections.remove(newSocket)
+                    return
+                else:
+                    try:
+                        if info == "udhd_init":
+                            #UDHD Handler
+                            if not "access_key" in data:
+                                raise MissingFieldError("access_key")
+                            if len(self.stargates) >= self.config.slotLimit:
+                                print(f"Cannot initialize stargate {newSocket.id}: Limit reached. Disconnecting.")
+                                await newSocket.end("Cannot initialize stargate: Limit reached.")
+                                self.connections.remove(newSocket)
+                            else:
+                                key = parse.unquote_plus(data["access_key"])
+                                newSocket.extData = {
+                                    "key": key,
+                                    "rawkey": data["access_key"],
+                                    "public": self.config.isPublic(key),
+                                    "data": None
+                                }
+                                self.stargates.append(newSocket)
+                                newSocket.status = "UDHD_RUN"
+                                await newSocket.send_msg("-QUERY")
+                                await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=40)
+                                return
+                        elif info == "client_init":
+                            #client handler
+                            if not "keys" in data:
+                                raise MissingFieldError("keys")
+                            rawMode = False
+                            if "raw" in data:
+                                rawMode = data["raw"]
+                            unsafeMode = False
+                            if "unsafe" in data:
+                                unsafeMode = data["unsafe"]
+                            is_user_admin = False
+                            is_user_bypass = False
+                            keys = []
+                            for key in data["keys"]:
+                                keys.append(parse.unquote_plus(key))
+                            for key in keys:
+                                if self.config.isAdmin(key):
+                                    is_user_admin = True
+                                if self.config.isBypass(key):
+                                    is_user_bypass = True
+                            newSocket.extData = {
+                                "keys": keys,
+                                "raw": rawMode,
+                                "admin": is_user_admin,
+                                "bypass": is_user_bypass,
+                                "unsafe": unsafeMode
+                            }
+                            self.clients.append(newSocket)
+                            newSocket.status = "CLIENT_RUN"
+                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=None)
+                            return
+                        else:
+                            raise BadTypeError(f"Type '{info}' is not valid for init.")
+                    except (MissingFieldError, BadTypeError) as ex:
+                        print(f"Bad Init Message: {str(ex)} Disconnecting client {newSocket.id}")
+                        await newSocket.end(f"Bad Init Message: {str(ex)} Disconnecting.")
+                        self.connections.remove(newSocket)
+                        return
         elif newSocket.status == "INIT_TIMEOUT":
             print(f"Init Timeout: {newSocket.id}")
             await newSocket.end("Init Timeout")
