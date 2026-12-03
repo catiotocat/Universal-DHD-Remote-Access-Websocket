@@ -134,11 +134,15 @@ class UDHDSocket():
                 socket.status = "INIT_FAIL"
         elif socket.status == "UDHD_RUN":
             if isinstance(ex,asyncio.TimeoutError):
-                socket.status = "UDHD_TIMEOUT"
-                print(f"UDHD client {socket.id} Timeout. Disconnecting.")
-                await socket.end("Timeout")
-                self.connections.remove(socket)
-                self.stargates.remove(socket)
+                if not socket.pinged:
+                    socket.pinged = True
+                    socket.send_msg(json.dumps({"type":"ping"}),self.error_handler)
+                else:
+                    socket.status = "UDHD_TIMEOUT"
+                    print(f"UDHD client {socket.id} Timeout. Disconnecting.")
+                    await socket.end("Timeout")
+                    self.connections.remove(socket)
+                    self.stargates.remove(socket)
             elif isinstance(ex,websockets_exceptions.ConnectionClosed):
                 socket.status = "CLOSED"
                 print(f"UDHD client {socket.id} Closed. Session Ended.")
@@ -153,7 +157,17 @@ class UDHDSocket():
                 self.connections.remove(socket)
                 self.stargates.remove(socket)
         elif socket.status == "CLIENT_RUN":
-            if isinstance(ex,websockets_exceptions.ConnectionClosed):
+            if isinstance(ex,asyncio.TimeoutError):
+                if not socket.pinged:
+                    socket.pinged = True
+                    socket.send_msg(json.dumps({"type":"ping"}),self.error_handler)
+                else:
+                    socket.status = "CLIENT_TIMEOUT"
+                    print(f"Client {socket.id} Timeout. Disconnecting.")
+                    await socket.end("Timeout")
+                    self.connections.remove(socket)
+                    self.clients.remove(socket)
+            elif isinstance(ex,websockets_exceptions.ConnectionClosed):
                 socket.status = "CLOSED"
                 print(f"Client {socket.id} Closed. Session Ended.")
                 await socket.end()
@@ -184,6 +198,8 @@ class UDHDSocket():
         pass
 
     async def message_handler(self,socket,msg):
+        if socket.pinged:
+            socket.pinged = False
         if socket.status == "UDHD_RUN":
             for client in self.clients:
                 lv = self.checkPermissions(self.extData,client.extData)

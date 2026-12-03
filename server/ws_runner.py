@@ -7,6 +7,7 @@ class ws_runner():
         self.id = uuid.uuid4()
         self.status = "INIT"
         self.extData = None
+        self.pinged = False
 
     async def recv_loop(self,runcheck_handler,message_handler,error_handler,timeout=40):
         while await runcheck_handler(self):
