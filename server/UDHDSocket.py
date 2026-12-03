@@ -55,9 +55,10 @@ class UDHDSocket():
                             newSocket.end("Cannot initialize stargate: Limit reached.")
                             self.connections.remove(newSocket)
                         else:
+                            key = parse.unquote_plus(data["access_key"])
                             newSocket.extData = {
-                                "key": data["access_key"],
-                                "public": self.config.isPublic(data["access_key"])
+                                "key": key,
+                                "public": self.config.isPublic(key)
                             }
                             self.stargates.append(newSocket)
                             newSocket.status = "UDHD_RUN"
@@ -71,13 +72,16 @@ class UDHDSocket():
                             rawMode = data["raw"]
                         is_user_admin = False
                         is_user_bypass = False
+                        keys = []
                         for key in data["keys"]:
+                            keys.append(parse.unquote_plus(key))
+                        for key in keys:
                             if self.config.isAdmin(key):
                                 is_user_admin = True
                             if self.config.isBypass(key):
                                 is_user_bypass = True
                         newSocket.extData = {
-                            "keys": data["keys"],
+                            "keys": keys,
                             "raw": rawMode,
                             "admin": is_user_admin,
                             "bypass": is_user_bypass
