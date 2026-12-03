@@ -143,7 +143,7 @@ class UDHDSocket():
             if isinstance(ex,asyncio.TimeoutError):
                 if not socket.pinged:
                     socket.pinged = True
-                    socket.send_msg("-PING",self.error_handler)
+                    await socket.send_msg("-PING",self.error_handler)
                 else:
                     socket.status = "UDHD_TIMEOUT"
                     print(f"UDHD client {socket.id} Timeout. Disconnecting.")
@@ -167,7 +167,7 @@ class UDHDSocket():
             if isinstance(ex,asyncio.TimeoutError):
                 if not socket.pinged:
                     socket.pinged = True
-                    socket.send_msg(json.dumps({"type":"ping"}),self.error_handler)
+                    await socket.send_msg(json.dumps({"type":"ping"}),self.error_handler)
                 else:
                     socket.status = "CLIENT_TIMEOUT"
                     print(f"Client {socket.id} Timeout. Disconnecting.")
