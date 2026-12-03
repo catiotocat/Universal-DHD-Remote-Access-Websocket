@@ -79,7 +79,7 @@ class UDHDSocket():
                             self.stargates.append(newSocket)
                             newSocket.status = "UDHD_RUN"
                             await newSocket.send_msg("-QUERY")
-                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=40)
+                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=30)
                             return
                         elif info == "client_init":
                             #client handler
@@ -110,7 +110,7 @@ class UDHDSocket():
                             }
                             self.clients.append(newSocket)
                             newSocket.status = "CLIENT_RUN"
-                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=None)
+                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=30)
                             return
                         else:
                             raise BadTypeError(f"Type '{info}' is not valid for init.")
