@@ -70,6 +70,9 @@ class UDHDSocket():
                         rawMode = False
                         if "raw" in data:
                             rawMode = data["raw"]
+                        unsafeMode = False
+                        if "unsafe" in data:
+                            unsafeMode = data["unsafe"]
                         is_user_admin = False
                         is_user_bypass = False
                         keys = []
@@ -84,7 +87,8 @@ class UDHDSocket():
                             "keys": keys,
                             "raw": rawMode,
                             "admin": is_user_admin,
-                            "bypass": is_user_bypass
+                            "bypass": is_user_bypass,
+                            "unsafe": unsafeMode
                         }
                         self.clients.append(newSocket)
                         newSocket.status = "CLIENT_RUN"
