@@ -211,7 +211,6 @@ class UDHDSocket():
             if client.id == id:
                 return client
         return None
-        pass
 
     async def message_handler(self,socket,msg):
         if socket.pinged:
@@ -232,26 +231,32 @@ class UDHDSocket():
                     #handle command stuff
                     if not "target" in data or not "command" in data:
                         print(f"{socket.id}: Missing required fields for 'command' type")
-                        socket.send_msg(json.dumps({"type":"error","source":"command","status":400,"message":"Missing either 'target' or 'command' field."}),self.error_handler)
+                        await socket.send_msg(json.dumps({"type":"error","source":"command","status":400,"message":"Missing either 'target' or 'command' field."}),self.error_handler)
                     else:
                         target = self.clientFromID(data["target"])
                         if not target:
                             print(f"{socket.id}: Command Error: Target does not exist. ({data["target"]})")
-                            socket.send_msg(json.dumps({"type":"error","source":"command","status":404,"message":"Target does not exist"}),self.error_handler)
+                            await socket.send_msg(json.dumps({"type":"error","source":"command","status":404,"message":"Target does not exist"}),self.error_handler)
                         elif target.status != "UDHD_RUN":
                             print(f"{socket.id}: Command Error: Target's status is not UDHD_RUN ({target.id}, {target.status})")
-                            socket.send_msg(json.dumps({"type":"error","source":"command","status":405,"message":"Target is not a running UDHD "}),self.error_handler)
+                            await socket.send_msg(json.dumps({"type":"error","source":"command","status":405,"message":"Target is not a running UDHD "}),self.error_handler)
                         else:
                             ls = self.checkPermissions(target.extData,socket.extData)
                             if lv <= 1:
                                 print(f"{socket.id}: Command Error: Client is not authorized to control this UDHD ({target.id})")
-                                socket.send_msg(json.dumps({"type":"error","source":"command","status":403,"message":"You do not have permission to control this UDHD"}),self.error_handler)
+                                await socket.send_msg(json.dumps({"type":"error","source":"command","status":403,"message":"You do not have permission to control this UDHD"}),self.error_handler)
                             else:
                                 command = data["command"]
                                 parameter = None
                                 if "parameter" in data:
                                     parameter = data["parameter"]
                                 print(f"{socket.id}: Handling command: {command} with paramter {parameter} and target {target.id}")
+                                if parameter:
+                                    finalMessage = command + parameter
+                                else:
+                                    finalMessage = command
+                                await target.send_msg(finalMessage,self.error_handler)
+                                await socket.send_msg(json.dumps({"type":"success","source":"command","status":200,"message":"Command Sent"}),self.error_handler)
 
                     pass
             pass
