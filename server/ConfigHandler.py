@@ -8,7 +8,6 @@ class ConfigHandler():
         self.luaPath = luaPath
         self.adminKeys = []
         self.bypassKeys = []
-        self.slotLimit = 100
         self.forceHidden = False
         self.loadConfig(configPath)
 

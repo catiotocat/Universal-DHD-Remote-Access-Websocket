@@ -68,23 +68,18 @@ class UDHDSocket():
                             #UDHD Handler
                             if not "access_key" in data:
                                 raise MissingFieldError("access_key")
-                            if len(self.stargates) >= self.config.slotLimit:
-                                print(f"Cannot initialize stargate {newSocket.id}: Limit reached. Disconnecting.")
-                                await newSocket.end("Cannot initialize stargate: Limit reached.")
-                                self.connections.remove(newSocket)
-                            else:
-                                key = parse.unquote_plus(data["access_key"])
-                                newSocket.extData = {
-                                    "key": key,
-                                    "rawkey": data["access_key"],
-                                    "public": self.config.isPublic(key),
-                                    "data": None
-                                }
-                                self.stargates.append(newSocket)
-                                newSocket.status = "UDHD_RUN"
-                                await newSocket.send_msg("-QUERY")
-                                await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=40)
-                                return
+                            key = parse.unquote_plus(data["access_key"])
+                            newSocket.extData = {
+                                "key": key,
+                                "rawkey": data["access_key"],
+                                "public": self.config.isPublic(key),
+                                "data": None
+                            }
+                            self.stargates.append(newSocket)
+                            newSocket.status = "UDHD_RUN"
+                            await newSocket.send_msg("-QUERY")
+                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=40)
+                            return
                         elif info == "client_init":
                             #client handler
                             if not "keys" in data:
