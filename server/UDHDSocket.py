@@ -60,7 +60,8 @@ class UDHDSocket():
                             newSocket.extData = {
                                 "key": key,
                                 "rawkey": data["access_key"],
-                                "public": self.config.isPublic(key)
+                                "public": self.config.isPublic(key),
+                                "data": data
                             }
                             self.stargates.append(newSocket)
                             newSocket.status = "UDHD_RUN"
