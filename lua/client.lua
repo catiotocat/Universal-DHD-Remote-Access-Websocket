@@ -426,7 +426,7 @@ local function drawMain()
 	setBorderColor(targetColor,gateData)
 	local allowed = false
 	for i, item in pairs(data.perms.allowed) do
-		if item == (gateData.slot or -1) then
+		if item == (gateData.id or "") then
 			allowed = true
 		end
 	end
@@ -882,7 +882,7 @@ local function drawSlotList()
 			end
 			local perms = false
 			for j=1,#data.perms.allowed do
-				if data.perms.allowed[j] == gate.slot then
+				if data.perms.allowed[j] == gate.id then
 					perms = true
 				end
 			end
@@ -1011,12 +1011,12 @@ local function drawDialog()
 				dialog.setTextColor(colors.white)
 				dialog.setBackgroundColor(colors.black)
 				dialog.setCursorPos(1,2)
-				dialog.write("Slot Number: "..gate.slot)
+				dialog.write("ID: "..gate.id)
 				dialog.setCursorPos(1,3)
 				dialog.write("Address: "..gate.gate_info.address)
 				local allowed = false
 				for i=1,#data.perms.allowed do
-					if data.perms.allowed[i] == gate.slot then
+					if data.perms.allowed[i] == gate.id then
 						allowed = true
 					end
 				end
@@ -1123,7 +1123,7 @@ local function drawDialog()
 			dialog.setCursorPos(1,2)
 			dialog.setBackgroundColor(colors.white)
 			dialog.setTextColor(colors.black)
-			local gate = data.wsList[programVars.activeSlot+1]
+			local gate = data.wsList[programVars.activeSlot]
 			local allowed = false
 			if not gate and programVars.dialogState.target ~= "address" then
 				programVars.dialogState.enabled = false
@@ -1131,7 +1131,7 @@ local function drawDialog()
 				return
 			elseif gate then
 				for i,slot in pairs(data.perms.allowed) do
-					if slot == gate.slot then
+					if slot == gate.id then
 						allowed = true
 					end
 				end
@@ -1272,21 +1272,21 @@ local function wsHandler(event)
 				for i, slot in pairs(data.wsList) do
 					local found = false
 					for j=1,#packet.online do
-						if packet.online[j] == i-1 then
+						if packet.online[j] == slot.id then
 							found = true
 						end
 					end
 					if not found then
-						data.wsList[i] = nil
+						data.wsList[slot.id] = nil
 					end
 				end
 			elseif packet.type == "stargate" then
 				if packet.gate_status == -1 then
-					local slotNo = packet.slot
-					data.wsList[slotNo+1] = nil
+					local slotNo = packet.id
+					data.wsList[slotNo] = nil
 				else
-					local slotNo = packet.slot
-					data.wsList[slotNo+1] = packet
+					local slotNo = packet.id
+					data.wsList[slotNo] = packet
 				end
 			end
 			data.wsListCondensed = {}
@@ -1294,7 +1294,7 @@ local function wsHandler(event)
 			for i, slot in pairs(data.wsList) do
 				local allowed = false
 				for j, number in pairs(data.perms.allowed) do
-					if number == slot.slot then
+					if number == slot.id then
 						allowed = true
 					end
 				end
@@ -1306,7 +1306,7 @@ local function wsHandler(event)
 			for i, slot in pairs(data.wsList) do
 				local allowed = false
 				for j, number in pairs(data.perms.allowed) do
-					if number == slot.slot then
+					if number == slot.id then
 						allowed = true
 					end
 				end
@@ -1533,9 +1533,9 @@ local function mouseHandler(event)
 							programVars.dialogState.enabled = true
 							programVars.dialogState.type = "info"
 							programVars.dialogState.source = "websocket"
-							programVars.dialogState.target = (gate.slot or 0) + 1
+							programVars.dialogState.target = gate.id or ""
 						else
-							programVars.activeSlot = gate.slot or 0
+							programVars.activeSlot = gate.id or ""
 						end
 					end
 				else
