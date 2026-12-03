@@ -1,6 +1,6 @@
 -- This program was designed to run inside of CraftOS-PC
 -- You can download CraftOS-PC from https://www.craftos-pc.cc/
-local programVersion = "2.8.6"
+local programVersion = "3.0.0"
 
 if not term then --Check if the program is running inside CraftOS-PC
 	print("This program was designed to run inside of CraftOS-PC")
@@ -1267,74 +1267,92 @@ local function wsHandler(event)
 			-- programVars.ws.send(config.accessKey)
 		else
 			local packet, err = textutils.unserializeJSON(event[3],{parse_empty_array=false})
-			if packet.type == "perms" then
-				data.perms = packet
-				for i, slot in pairs(data.wsList) do
-					local found = false
-					for j=1,#packet.online do
-						if packet.online[j] == slot.id then
-							found = true
+			if not packet then
+				debugWrite(event[3])
+			else
+				if packet.type == "ping" then
+					pcall(programVars.ws.send,textutils.serialiseJSON({type="pong"}))
+				elseif packet.type == "perms" then
+					data.perms = packet
+					for i, slot in pairs(data.wsList) do
+						local found = false
+						for j=1,#packet.online do
+							if packet.online[j] == slot.id then
+								found = true
+							end
+						end
+						if not found then
+							data.wsList[slot.id] = nil
 						end
 					end
-					if not found then
-						data.wsList[slot.id] = nil
+				elseif packet.type == "stargates" then
+					for i, gate in pairs(packet.stargates) do
+						if gate.gate_status == -1 then
+							local slotNo = gate.id
+							data.wsList[slotNo] = nil
+						else
+							local slotNo = gate.id
+							data.wsList[slotNo] = gate
+						end
 					end
-				end
-			elseif packet.type == "stargate" then
-				if packet.gate_status == -1 then
-					local slotNo = packet.id
-					data.wsList[slotNo] = nil
+				elseif packet.type == "stargate" then
+					if packet.gate_status == -1 then
+						local slotNo = packet.id
+						data.wsList[slotNo] = nil
+					else
+						local slotNo = packet.id
+						data.wsList[slotNo] = packet
+					end
 				else
-					local slotNo = packet.id
-					data.wsList[slotNo] = packet
+					debugWrite("Unknown Type: "..packet.type)
 				end
-			end
-			data.wsListCondensed = {}
-			local tempList1 = {}
-			for i, slot in pairs(data.wsList) do
-				local allowed = false
-				for j, number in pairs(data.perms.allowed) do
-					if number == slot.id then
-						allowed = true
+				data.wsListCondensed = {}
+				local tempList1 = {}
+				for i, slot in pairs(data.wsList) do
+					local allowed = false
+					for j, number in pairs(data.perms.allowed) do
+						if number == slot.id then
+							allowed = true
+						end
+					end
+					if allowed then
+						table.insert(tempList1,slot)
 					end
 				end
-				if allowed then
-					table.insert(tempList1,slot)
-				end
-			end
-			local tempList2 = {}
-			for i, slot in pairs(data.wsList) do
-				local allowed = false
-				for j, number in pairs(data.perms.allowed) do
-					if number == slot.id then
-						allowed = true
+				local tempList2 = {}
+				for i, slot in pairs(data.wsList) do
+					local allowed = false
+					for j, number in pairs(data.perms.allowed) do
+						if number == slot.id then
+							allowed = true
+						end
+					end
+					if not allowed then
+						table.insert(tempList2,slot)
 					end
 				end
-				if not allowed then
-					table.insert(tempList2,slot)
-				end
-			end
-			while #tempList1 ~= 0 do
-				local addressSort = tempList1[1].gate_info.address
-				local sortIndex = 1
-				for i=1,#tempList1 do
-					if addressSort > tempList1[i].gate_info.address then
-						sortIndex = i
-						addressSort = tempList1[i].gate_info.address
+				while #tempList1 ~= 0 do
+					local addressSort = tempList1[1].gate_info.address
+					local sortIndex = 1
+					for i=1,#tempList1 do
+						if addressSort > tempList1[i].gate_info.address then
+							sortIndex = i
+							addressSort = tempList1[i].gate_info.address
+						end
 					end
+					table.insert(data.wsListCondensed,table.remove(tempList1,sortIndex))
 				end
-				table.insert(data.wsListCondensed,table.remove(tempList1,sortIndex))
-			end
-			while #tempList2 ~= 0 do
-				local addressSort = tempList2[1].gate_info.address
-				local sortIndex = 1
-				for i=1,#tempList2 do
-					if addressSort > tempList2[i].gate_info.address then
-						sortIndex = i
-						addressSort = tempList2[i].gate_info.address
+				while #tempList2 ~= 0 do
+					local addressSort = tempList2[1].gate_info.address
+					local sortIndex = 1
+					for i=1,#tempList2 do
+						if addressSort > tempList2[i].gate_info.address then
+							sortIndex = i
+							addressSort = tempList2[i].gate_info.address
+						end
 					end
+					table.insert(data.wsListCondensed,table.remove(tempList2,sortIndex))
 				end
-				table.insert(data.wsListCondensed,table.remove(tempList2,sortIndex))
 			end
 		end
 	elseif event[2] == addApiKey(config.realtimeURL) then --sgn realtime socket
@@ -1394,6 +1412,10 @@ local function keyHandler(event)
 				f.close()
 				f = fs.open("/client.ws.dump","w")
 				dat = textutils.serialise(data.wsList,{allow_repetitions = true})
+				f.write(dat)
+				f.close()
+				f = fs.open("/client.perms.dump","w")
+				dat = textutils.serialise(data.perms,{allow_repetitions = true})
 				f.write(dat)
 				f.close()
 				debugWrite("Created Dump Files")

@@ -95,7 +95,10 @@ class UDHDSocket():
                             }
                             self.stargates.append(newSocket)
                             newSocket.status = "UDHD_RUN"
-                            await newSocket.send_msg("-QUERY")
+                            for client in self.clients:
+                                perms = self.createPermissionPacket(client.extData)
+                                await client.send_msg(json.dumps(perms),self.error_handler)
+                            await newSocket.send_msg("-QUERY",self.error_handler)
                             await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=30)
                             return
                         elif info == "client_init":
@@ -179,12 +182,18 @@ class UDHDSocket():
                     await socket.end("Timeout")
                     self.connections.remove(socket)
                     self.stargates.remove(socket)
+                    for client in self.clients:
+                        perms = self.createPermissionPacket(client.extData)
+                        await client.send_msg(json.dumps(perms),self.error_handler)
             elif isinstance(ex,websockets_exceptions.ConnectionClosed):
                 socket.status = "CLOSED"
                 print(f"{socket.id}: Connection Closed. Session Ended.")
                 await socket.end()
                 self.connections.remove(socket)
                 self.stargates.remove(socket)
+                for client in self.clients:
+                    perms = self.createPermissionPacket(client.extData)
+                    await client.send_msg(json.dumps(perms),self.error_handler)
             else:
                 socket.status = "UDHD_ERROR"
                 print(f"{socket.id}: Unspecified Error. Disconnecting.")
@@ -192,6 +201,10 @@ class UDHDSocket():
                 await socket.end("Internal Server Error")
                 self.connections.remove(socket)
                 self.stargates.remove(socket)
+                for client in self.clients:
+                    perms = self.createPermissionPacket(client.extData)
+                    await client.send_msg(json.dumps(perms),self.error_handler)
+                raise ex
         elif socket.status == "CLIENT_RUN":
             if isinstance(ex,asyncio.TimeoutError):
                 if not socket.pinged:
@@ -216,6 +229,7 @@ class UDHDSocket():
                 await socket.end("Internal Server Error")
                 self.connections.remove(socket)
                 self.clients.remove(socket)
+                raise ex
         elif socket.status == "END":
             pass
         else:
@@ -225,7 +239,7 @@ class UDHDSocket():
     def checkPermissions(self,udhd_extdata,client_extdata):
         if client_extdata["admin"] and not client_extdata["unsafe"]:
             return 3
-        elif udhd_extdata["key"] in client_extdata["keys"] or client_extdata["admin"] or udhd_extdata["public"]:
+        elif (udhd_extdata["key"] in client_extdata["keys"]) or client_extdata["admin"] or udhd_extdata["public"]:
             return 2
         elif client_extdata["bypass"]:
             return 1
@@ -282,8 +296,10 @@ class UDHDSocket():
 
     def createUDHDPacket(self,source,target):
         if not "data" in source.extData:
+            print(f"{source.id} has no data for {target.id}")
             return None
         if not isinstance(source.extData["data"],dict):
+            print(f"{source.id} has bad data for {target.id}: {type(source.extData["data"])}")
             return None
         lv = self.checkPermissions(source.extData,target.extData)
         data = copy.deepcopy(source.extData["data"])
@@ -291,8 +307,8 @@ class UDHDSocket():
             #Read-Only. Destroy IDC Code.
             if "udhd_info" in data:
                 if "idc_code" in data["udhd_info"]:
-                    del ["udhd_info"]["idc_code"]
-        if target["raw"]:
+                    del data["udhd_info"]["idc_code"]
+        if target.extData["raw"]:
             if lv == 3:
                 #add access key
                 data["access_key"] = source.extData["rawkey"]
@@ -322,7 +338,8 @@ class UDHDSocket():
                         lv = self.checkPermissions(socket.extData,client.extData)
                         if lv != 0:
                             data = self.createUDHDPacket(socket,client)
-                            await client.send_msg(json.dumps(data),self.error_handler)
+                            if data != None:
+                                await client.send_msg(json.dumps(data),self.error_handler)
         elif socket.status == "CLIENT_RUN":
             success, info, data = self.decodeJSONMessage(msg)
             if success:
@@ -340,7 +357,7 @@ class UDHDSocket():
                             print(f"{socket.id}: Command Error: Target's status is not UDHD_RUN ({target.id}, {target.status})")
                             await socket.send_msg(json.dumps({"type":"error","source":"command","status":405,"message":"Target is not a running UDHD "}),self.error_handler)
                         else:
-                            ls = self.checkPermissions(target.extData,socket.extData)
+                            lv = self.checkPermissions(target.extData,socket.extData)
                             if lv <= 1:
                                 print(f"{socket.id}: Command Error: Client is not authorized to control this UDHD ({target.id})")
                                 await socket.send_msg(json.dumps({"type":"error","source":"command","status":403,"message":"You do not have permission to control this UDHD"}),self.error_handler)
@@ -351,9 +368,9 @@ class UDHDSocket():
                                     parameter = data["parameter"]
                                 print(f"{socket.id}: Handling command: {command} with paramter {parameter} and target {target.id}")
                                 if parameter:
-                                    finalMessage = command + parameter
+                                    finalMessage = str(command) + str(parameter)
                                 else:
-                                    finalMessage = command
+                                    finalMessage = str(command)
                                 await target.send_msg(finalMessage,self.error_handler)
                                 await socket.send_msg(json.dumps({"type":"success","source":"command","status":200,"message":"Command Sent"}),self.error_handler)
 

@@ -4,7 +4,7 @@ import uuid
 class ws_runner():
     def __init__(self,websocket):
         self.websocket = websocket
-        self.id = uuid.uuid4()
+        self.id = str(uuid.uuid4())
         self.status = "INIT"
         self.extData = None
         self.pinged = False
