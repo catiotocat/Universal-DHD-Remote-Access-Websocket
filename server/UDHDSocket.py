@@ -1,6 +1,7 @@
 import asyncio
 from ws_runner import ws_runner
 from websockets.asyncio.server import serve
+from websockets import exceptions as websockets_exceptions
 from urllib import parse
 from LuaFileManager import LuaFileManager
 import json
@@ -52,7 +53,7 @@ class UDHDSocket():
                             raise MissingFieldError("access_key")
                         if len(self.stargates) >= self.config.slotLimit:
                             print(f"Cannot initialize stargate {newSocket.id}: Limit reached. Disconnecting.")
-                            newSocket.end("Cannot initialize stargate: Limit reached.")
+                            await newSocket.end("Cannot initialize stargate: Limit reached.")
                             self.connections.remove(newSocket)
                         else:
                             key = parse.unquote_plus(data["access_key"])
@@ -97,11 +98,11 @@ class UDHDSocket():
                         raise BadTypeError(f"Type '{data[type]}' is not valid for init.")
                 except json.JSONDecodeError:
                     print(f"Bad Init Message: JSON Decode Error. Disconnecting client {newSocket.id}")
-                    newSocket.end("Bad Init Message: JSON Decode Error. Disconnecting.")
+                    await newSocket.end("Bad Init Message: JSON Decode Error. Disconnecting.")
                     self.connections.remove(newSocket)
                 except (MissingFieldError, BadTypeError) as ex:
                     print(f"Bad Init Message: {str(ex)} Disconnecting client {newSocket.id}")
-                    newSocket.end(f"Bad Init Message: {str(ex)} Disconnecting.")
+                    await newSocket.end(f"Bad Init Message: {str(ex)} Disconnecting.")
                     self.connections.remove(newSocket)
 
             else:
@@ -112,6 +113,10 @@ class UDHDSocket():
             print(f"Init Timeout: {newSocket.id}")
             await newSocket.end("Init Timeout")
             self.connections.remove(newSocket)
+        elif newSocket.status == "CLOSED":
+            print(f"Early Closure: {newSocket.id}")
+            await newSocket.end()
+            self.connections.remove(newSocket)
         else:
             print(f"Init Failure: {newSocket.id}")
             await newSocket.end()
@@ -121,29 +126,44 @@ class UDHDSocket():
         if socket.status == "INIT":
             if isinstance(ex,asyncio.TimeoutError):
                 socket.status = "INIT_TIMEOUT"
+            elif isinstance(ex,websockets_exceptions.ConnectionClosed):
+                socket.status = "CLOSED"
             else:
                 socket.status = "INIT_FAIL"
         elif socket.status == "UDHD_RUN":
             if isinstance(ex,asyncio.TimeoutError):
                 socket.status = "UDHD_TIMEOUT"
                 print(f"UDHD client {socket.id} Timeout. Disconnecting.")
-                socket.end("Timeout")
+                await socket.end("Timeout")
+                self.connections.remove(socket)
+                self.stargates.remove(socket)
+            elif isinstance(ex,websockets_exceptions.ConnectionClosed):
+                socket.status = "CLOSED"
+                print(f"UDHD client {socket.id} Closed. Session Ended.")
+                await socket.end()
                 self.connections.remove(socket)
                 self.stargates.remove(socket)
             else:
                 socket.status = "UDHD_ERROR"
                 print(f"UDHD client {socket.id} Unspecified Error. Disconnecting.")
                 print(f"DETAILS: {type(ex)}: {ex}")
-                socket.end("Internal Server Error")
+                await socket.end("Internal Server Error")
                 self.connections.remove(socket)
                 self.stargates.remove(socket)
         elif socket.status == "CLIENT_RUN":
-            socket.status = "CLIENT_ERROR"
-            print(f"Client {socket.id} Unspecified Error. Disconnecting.")
-            print(f"DETAILS: {type(ex)}: {ex}")
-            socket.end("Internal Server Error")
-            self.connections.remove(socket)
-            self.clients.remove(socket)
+            if isinstance(ex,websockets_exceptions.ConnectionClosed):
+                socket.status = "CLOSED"
+                print(f"Client {socket.id} Closed. Session Ended.")
+                await socket.end()
+                self.connections.remove(socket)
+                self.clients.remove(socket)
+            else:
+                socket.status = "CLIENT_ERROR"
+                print(f"Client {socket.id} Unspecified Error. Disconnecting.")
+                print(f"DETAILS: {type(ex)}: {ex}")
+                await socket.end("Internal Server Error")
+                self.connections.remove(socket)
+                self.clients.remove(socket)
         else:
             print("Cannot Handle Exception: Unexpected Status. Re-Raising...")
             raise ex
