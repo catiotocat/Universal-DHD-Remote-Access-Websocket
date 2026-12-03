@@ -1368,6 +1368,7 @@ end
 
 local function sendCommand(command,parameter)
 	local packet = {
+		type = "command",
 		target = programVars.activeSlot,
 		command = command,
 		parameter = parameter

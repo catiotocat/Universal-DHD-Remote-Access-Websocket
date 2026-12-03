@@ -49,7 +49,7 @@ class UDHDSocket():
         if newSocket.status == "INIT":
             if msg == "-UPDATE" or msg == "-UPDATE_DEV":
                 # Legacy Update
-                print(f"Handling Legacy Update for client {newSocket.id}")
+                print(f"{newSocket.id}: Handling Legacy Update")
                 await self.luaFileManager.doLegacyUpdate(newSocket)
                 if newSocket.status != "END":
                     await newSocket.end()
@@ -58,7 +58,7 @@ class UDHDSocket():
             else:
                 success, info, data = self.decodeJSONMessage(msg)
                 if not success:
-                    print(f"Bad Init Message: {info}. Disconnecting client {newSocket.id}")
+                    print(f"{newSocket.id}: Bad Init Message: {info}. Disconnecting.")
                     await newSocket.end(f"Bad Init Message: {info}. Disconnecting.")
                     self.connections.remove(newSocket)
                     return
@@ -114,7 +114,7 @@ class UDHDSocket():
                         else:
                             raise BadTypeError(f"Type '{info}' is not valid for init.")
                     except (MissingFieldError, BadTypeError) as ex:
-                        print(f"Bad Init Message: {str(ex)} Disconnecting client {newSocket.id}")
+                        print(f"{newSocket.id}: Bad Init Message: {str(ex)} Disconnecting.")
                         await newSocket.end(f"Bad Init Message: {str(ex)} Disconnecting.")
                         self.connections.remove(newSocket)
                         return
@@ -146,19 +146,19 @@ class UDHDSocket():
                     await socket.send_msg("-PING",self.error_handler)
                 else:
                     socket.status = "UDHD_TIMEOUT"
-                    print(f"UDHD client {socket.id} Timeout. Disconnecting.")
+                    print(f"{socket.id}: Timeout. Disconnecting.")
                     await socket.end("Timeout")
                     self.connections.remove(socket)
                     self.stargates.remove(socket)
             elif isinstance(ex,websockets_exceptions.ConnectionClosed):
                 socket.status = "CLOSED"
-                print(f"UDHD client {socket.id} Closed. Session Ended.")
+                print(f"{socket.id}: Connection Closed. Session Ended.")
                 await socket.end()
                 self.connections.remove(socket)
                 self.stargates.remove(socket)
             else:
                 socket.status = "UDHD_ERROR"
-                print(f"UDHD client {socket.id} Unspecified Error. Disconnecting.")
+                print(f"{socket.id}: Unspecified Error. Disconnecting.")
                 print(f"DETAILS: {type(ex)}: {ex}")
                 await socket.end("Internal Server Error")
                 self.connections.remove(socket)
@@ -170,19 +170,19 @@ class UDHDSocket():
                     await socket.send_msg(json.dumps({"type":"ping"}),self.error_handler)
                 else:
                     socket.status = "CLIENT_TIMEOUT"
-                    print(f"Client {socket.id} Timeout. Disconnecting.")
+                    print(f"{socket.id}: Timeout. Disconnecting.")
                     await socket.end("Timeout")
                     self.connections.remove(socket)
                     self.clients.remove(socket)
             elif isinstance(ex,websockets_exceptions.ConnectionClosed):
                 socket.status = "CLOSED"
-                print(f"Client {socket.id} Closed. Session Ended.")
+                print(f"{socket.id}: Connection Closed. Session Ended.")
                 await socket.end()
                 self.connections.remove(socket)
                 self.clients.remove(socket)
             else:
                 socket.status = "CLIENT_ERROR"
-                print(f"Client {socket.id} Unspecified Error. Disconnecting.")
+                print(f"{socket.id}: Unspecified Error. Disconnecting.")
                 print(f"DETAILS: {type(ex)}: {ex}")
                 await socket.end("Internal Server Error")
                 self.connections.remove(socket)
@@ -190,7 +190,7 @@ class UDHDSocket():
         elif socket.status == "END":
             pass
         else:
-            print("Cannot Handle Exception: Unexpected Status. Re-Raising...")
+            print(f"{socket.id}: Cannot Handle Exception: Unexpected Status. Re-Raising...")
             raise ex
 
     def checkPermissions(self,udhd_extdata,client_extdata):
@@ -203,17 +203,32 @@ class UDHDSocket():
         else:
             return "none"
 
-    async def sendUDHDPacket(self,msg,lv,raw):
+    async def sendUDHDPacket(self,source,target):
+        pass
+
+    def clientFromID(self,id):
         pass
 
     async def message_handler(self,socket,msg):
         if socket.pinged:
             socket.pinged = False
         if socket.status == "UDHD_RUN":
-            for client in self.clients:
-                lv = self.checkPermissions(self.extData,client.extData)
-                await self.sendUDHDPacket(msg,lv,client["raw"])
+            success, info, data = self.decodeJSONMessage(msg)
+            if success:
+                if info == "stargate":
+                    socket.extData["data"] = data
+                    for client in self.clients:
+                        lv = self.checkPermissions(socket.extData,client.extData)
+                        if lv != "none":
+                            await self.sendUDHDPacket(socket,client)
         elif socket.status == "CLIENT_RUN":
+            success, info, data = self.decodeJSONMessage(msg)
+            if success:
+                if info == "command":
+                    if not "target" in data or not "command" in data:
+                        print(f"{socket.id}: Command Send Error")
+                    #handle command stuff
+                    pass
             pass
         pass
 
