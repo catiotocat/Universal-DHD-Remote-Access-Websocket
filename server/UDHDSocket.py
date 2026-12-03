@@ -249,17 +249,15 @@ class UDHDSocket():
             if "udhd_info" in data:
                 if "idc_code" in data["udhd_info"]:
                     del ["udhd_info"]["idc_code"]
-            pass
         if target["raw"]:
             if lv == 3:
+                #add access key
                 data["access_key"] = source.extData["rawkey"]
-                #Add access key
-                pass
         else:
             data = self.decodeVars(data)
             if lv == 3:
+                #add access key
                 data["access_key"] = source.extData["key"]
-                pass
         data["id"] = source.id
         return data
 
