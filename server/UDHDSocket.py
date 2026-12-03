@@ -59,6 +59,7 @@ class UDHDSocket():
                             key = parse.unquote_plus(data["access_key"])
                             newSocket.extData = {
                                 "key": key,
+                                "rawkey": data["access_key"],
                                 "public": self.config.isPublic(key)
                             }
                             self.stargates.append(newSocket)
@@ -167,11 +168,25 @@ class UDHDSocket():
         else:
             print("Cannot Handle Exception: Unexpected Status. Re-Raising...")
             raise ex
-            
+
+    def checkPermissions(self,udhd_extdata,client_extdata):
+        if client_extdata["admin"] and not client_extdata["unsafe"]:
+            return "admin"
+        elif udhd_extdata["key"] in client_extdata["keys"] or client_extdata["admin"]:
+            return "full"
+        elif client_extdata["bypass"]:
+            return "read"
+        else:
+            return "none"
+
+    async def sendUDHDPacket(self,msg,lv,raw):
+        pass
 
     async def message_handler(self,socket,msg):
         if socket.status == "UDHD_RUN":
-            pass
+            for client in self.clients:
+                lv = self.checkPermissions(self.extData,client.extData)
+                await self.sendUDHDPacket(msg,lv,client["raw"])
         elif socket.status == "CLIENT_RUN":
             pass
         pass
