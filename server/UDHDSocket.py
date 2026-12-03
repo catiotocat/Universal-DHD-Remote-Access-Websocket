@@ -202,7 +202,20 @@ class UDHDSocket():
         elif client_extdata["bypass"]:
             return 1
         else:
-            return 0
+            if self.config.forceHidden:
+                return 0
+            if isinstance(udhd_extdata["data"],dict):
+                if "udhd_info" in udhd_extdata["data"]:
+                    if "hidden" in udhd_extdata["data"]["udhd_info"]:
+                        if udhd_extdata["data"]["udhd_info"]["hidden"]:
+                            return 0 #Respect the hidden flag if present
+                if "session_info" in udhd_extdata["data"]:
+                    if "access_level" in udhd_extdata["data"]["session_info"]:
+                        if udhd_extdata["data"]["session_info"]["access_level"] <= 3:
+                            return 0 #ContactsPlus or lower is always hidden
+            else:
+                return 0
+            return 1
 
     def decodeSingleVar(self,tbl,key):
         if key in tbl:
@@ -240,7 +253,9 @@ class UDHDSocket():
         return tbl
 
     def createUDHDPacket(self,source,target):
-        if not isinstance(source.extData,dict):
+        if not "data" in source.extData:
+            return None
+        if not isinstance(source.extData["data"],dict):
             return None
         lv = self.checkPermissions(source.extData,target.extData)
         data = copy.deepcopy(source.extData["data"])
