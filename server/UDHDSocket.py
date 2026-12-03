@@ -47,7 +47,7 @@ class UDHDSocket():
                     data = json.loads(msg)
                     if not "type" in data:
                         raise MissingFieldError("type")
-                    if data["type"] == "stargate":
+                    if data["type"] == "udhd_init":
                         #UDHD Handler
                         if not "access_key" in data:
                             raise MissingFieldError("access_key")
@@ -61,10 +61,11 @@ class UDHDSocket():
                                 "key": key,
                                 "rawkey": data["access_key"],
                                 "public": self.config.isPublic(key),
-                                "data": data
+                                "data": None
                             }
                             self.stargates.append(newSocket)
                             newSocket.status = "UDHD_RUN"
+                            await newSocket.send_msg("-QUERY")
                             await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=40)
                     elif data["type"] == "client_init":
                         #client handler
