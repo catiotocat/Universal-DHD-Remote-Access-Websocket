@@ -28,6 +28,20 @@ class UDHDSocket():
             return connection.respond(404,"File Not Found")
         return None
 
+    def decodeJSONMessage(self,msg):
+        if not (msg.startswith("{") and msg.endswith("}")):
+            return False, "Not JSON", None
+        else:
+            try:
+                data = json.loads(msg)
+                if not "type" in data:
+                    raise MissingFieldError("type")
+            except json.JSONDecodeError:
+                return False, "JSON Decode Error", None
+            except MissingFieldError:
+                return False, "Type Field Missing", None
+            return True, data["type"], data
+
     async def socketHandler(self,websocket):
         newSocket = ws_runner(websocket)
         print(f"Client connected: {newSocket.id}")
@@ -181,6 +195,8 @@ class UDHDSocket():
                 await socket.end("Internal Server Error")
                 self.connections.remove(socket)
                 self.clients.remove(socket)
+        elif socket.status == "END":
+            pass
         else:
             print("Cannot Handle Exception: Unexpected Status. Re-Raising...")
             raise ex
