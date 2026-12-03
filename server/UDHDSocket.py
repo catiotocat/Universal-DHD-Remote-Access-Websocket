@@ -34,11 +34,9 @@ class UDHDSocket():
         else:
             try:
                 data = json.loads(msg)
-                if not "type" in data:
-                    raise MissingFieldError("type")
             except json.JSONDecodeError:
                 return False, "JSON Decode Error", None
-            except MissingFieldError:
+            if not "type" in data:
                 return False, "Type Field Missing", None
             return True, data["type"], data
 
