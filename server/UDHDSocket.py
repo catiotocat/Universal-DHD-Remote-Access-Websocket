@@ -41,6 +41,22 @@ class UDHDSocket():
                 return False, "Type Field Missing", None
             return True, data["type"], data
 
+    def createPermissionPacket(self,client_extdata):
+        permissionPacket = {
+            "type":"perms",
+            "admin": client_extdata["admin"],
+            "online": [],
+            "allowed": []
+        }
+        for udhd in self.stargates:
+            lv = self.checkPermissions(udhd.extData,client_extdata)
+            if lv >= 1:
+                permissionPacket["online"].append(udhd.id)
+            if lv >= 2:
+                permissionPacket["allowed"].append(udhd.id)
+        return permissionPacket
+
+
     async def socketHandler(self,websocket):
         newSocket = ws_runner(websocket)
         print(f"Client connected: {newSocket.id}")
@@ -110,6 +126,17 @@ class UDHDSocket():
                             }
                             self.clients.append(newSocket)
                             newSocket.status = "CLIENT_RUN"
+                            initPacket = {
+                                "type":"stargates",
+                                "stargates":[]
+                            }
+                            for udhd in self.stargates:
+                                lv = self.checkPermissions(udhd.extData,newSocket.extData)
+                                if lv != 0:
+                                    initPacket["stargates"].append(self.createUDHDPacket(udhd,newSocket))
+                            perms = self.createPermissionPacket(newSocket.extData)
+                            await newSocket.send_msg(json.dumps(perms),self.error_handler)
+                            await newSocket.send_msg(json.dumps(initPacket),self.error_handler)
                             await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=30)
                             return
                         else:
