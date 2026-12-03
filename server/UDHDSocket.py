@@ -329,10 +329,6 @@ class UDHDSocket():
                                 await target.send_msg(finalMessage,self.error_handler)
                                 await socket.send_msg(json.dumps({"type":"success","source":"command","status":200,"message":"Command Sent"}),self.error_handler)
 
-                    pass
-            pass
-        pass
-
     async def run_check(self,socket):
         if socket.status == "END":
             return False
