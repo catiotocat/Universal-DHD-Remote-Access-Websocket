@@ -1367,15 +1367,14 @@ end
 
 
 local function sendCommand(command,parameter)
-	if parameter then
-		command = command..parameter
-	end
-	local slotStr = tostring(programVars.activeSlot)
-	if #slotStr == 1 then
-		slotStr = "0"..slotStr
-	end
-	debugWrite("Sent: "..slotStr..command)
-	programVars.ws.send(slotStr..command)
+	local packet = {
+		target = programVars.activeSlot,
+		command = command,
+		parameter = parameter
+	}
+	local msg = textutils.serialiseJSON(packet)
+	debugWrite("Sent: "..msg)
+	programVars.ws.send(msg)
 end
 
 
