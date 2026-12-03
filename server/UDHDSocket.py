@@ -196,7 +196,7 @@ class UDHDSocket():
     def checkPermissions(self,udhd_extdata,client_extdata):
         if client_extdata["admin"] and not client_extdata["unsafe"]:
             return "admin"
-        elif udhd_extdata["key"] in client_extdata["keys"] or client_extdata["admin"]:
+        elif udhd_extdata["key"] in client_extdata["keys"] or client_extdata["admin"] or udhd_extdata["public"]:
             return "full"
         elif client_extdata["bypass"]:
             return "read"
