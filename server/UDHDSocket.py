@@ -96,6 +96,25 @@ class UDHDSocket():
                             await newSocket.send_msg("-QUERY",self.error_handler)
                             await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=30)
                             return
+                        if "access_key" in data:
+                            #2.0 UDHD?
+                            key = parse.unquote_plus(data["access_key"])
+                            newSocket.extData = {
+                                "key": key,
+                                "rawkey": data["access_key"],
+                                "public": self.config.isPublic(key),
+                                "data": None,
+                                "compat":2
+                            }
+                            self.stargates.append(newSocket)
+                            newSocket.status = "UDHD_RUN"
+                            for client in self.clients:
+                                perms = self.createPermissionPacket(client.extData)
+                                await client.send_msg(json.dumps(perms),self.error_handler)
+                            await newSocket.send_msg("-QUERY",self.error_handler)
+                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=30)
+                            return
+
                     print(f"{newSocket.id}: Bad Init Message: {info}. Disconnecting.")
                     await newSocket.end(f"Bad Init Message: {info}. Disconnecting.")
                     self.connections.remove(newSocket)
@@ -376,8 +395,11 @@ class UDHDSocket():
                 if socket.extData["compat"] == 1:
                     data = tryConvertGateData(data)
                     info = "stargate"
+                    data["type"] = "stargate"
                 elif socket.extData["compat"] == 2 and "access_key" in data:
                     del data["access_key"]
+                    info = "stargate"
+                    data["type"] = "stargate"
                 if info == "stargate":
                     socket.extData["data"] = data
                     for client in self.clients:
