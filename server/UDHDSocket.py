@@ -195,18 +195,22 @@ class UDHDSocket():
 
     def checkPermissions(self,udhd_extdata,client_extdata):
         if client_extdata["admin"] and not client_extdata["unsafe"]:
-            return "admin"
+            return 3
         elif udhd_extdata["key"] in client_extdata["keys"] or client_extdata["admin"] or udhd_extdata["public"]:
-            return "full"
+            return 2
         elif client_extdata["bypass"]:
-            return "read"
+            return 1
         else:
-            return "none"
+            return 0
 
     async def sendUDHDPacket(self,source,target):
         pass
 
     def clientFromID(self,id):
+        for client in self.connections:
+            if client.id == id:
+                return client
+        return None
         pass
 
     async def message_handler(self,socket,msg):
@@ -219,15 +223,36 @@ class UDHDSocket():
                     socket.extData["data"] = data
                     for client in self.clients:
                         lv = self.checkPermissions(socket.extData,client.extData)
-                        if lv != "none":
+                        if lv != 0:
                             await self.sendUDHDPacket(socket,client)
         elif socket.status == "CLIENT_RUN":
             success, info, data = self.decodeJSONMessage(msg)
             if success:
                 if info == "command":
-                    if not "target" in data or not "command" in data:
-                        print(f"{socket.id}: Command Send Error")
                     #handle command stuff
+                    if not "target" in data or not "command" in data:
+                        print(f"{socket.id}: Missing required fields for 'command' type")
+                        socket.send_msg(json.dumps({"type":"error","source":"command","status":400,"message":"Missing either 'target' or 'command' field."}),self.error_handler)
+                    else:
+                        target = self.clientFromID(data["target"])
+                        if not target:
+                            print(f"{socket.id}: Command Error: Target does not exist. ({data["target"]})")
+                            socket.send_msg(json.dumps({"type":"error","source":"command","status":404,"message":"Target does not exist"}),self.error_handler)
+                        elif target.status != "UDHD_RUN":
+                            print(f"{socket.id}: Command Error: Target's status is not UDHD_RUN ({target.id}, {target.status})")
+                            socket.send_msg(json.dumps({"type":"error","source":"command","status":405,"message":"Target is not a running UDHD "}),self.error_handler)
+                        else:
+                            ls = self.checkPermissions(target.extData,socket.extData)
+                            if lv <= 1:
+                                print(f"{socket.id}: Command Error: Client is not authorized to control this UDHD ({target.id})")
+                                socket.send_msg(json.dumps({"type":"error","source":"command","status":403,"message":"You do not have permission to control this UDHD"}),self.error_handler)
+                            else:
+                                command = data["command"]
+                                parameter = None
+                                if "parameter" in data:
+                                    parameter = data["parameter"]
+                                print(f"{socket.id}: Handling command: {command} with paramter {parameter} and target {target.id}")
+
                     pass
             pass
         pass
