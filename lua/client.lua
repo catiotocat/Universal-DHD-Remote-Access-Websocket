@@ -62,7 +62,7 @@ local programVars = {
 	isRunning = true,
 	exitMessage = "missingno",
 	noResetTerminal = false,
-	activeSlot = 0,
+	activeSlot = "",
 	apiTimer = 0,
 	timeoutTimer = 0,
 	udhdReconnectTimer = 0,
@@ -417,7 +417,7 @@ local function drawMain()
 	windows.main.setVisible(false)
 	windows.main.setBackgroundColor(colors.black)
 	windows.main.clear()
-	local gateData = data.wsList[programVars.activeSlot+1] or {gate_status = -1}
+	local gateData = data.wsList[programVars.activeSlot] or {gate_status = -1}
 	local gateStatus = gateData.gate_status
 	if gateStatus == 0 then 
 		gateStatus = 4 
@@ -681,7 +681,7 @@ local function drawGateList()
 	myWindow.write("Gate List")
 	data.genList = {}
 	local tempList = {}
-	local currentGate = data.wsList[programVars.activeSlot+1] or {gate_list = {}, gate_info = {cs_enabled = true}}
+	local currentGate = data.wsList[programVars.activeSlot] or {gate_list = {}, gate_info = {cs_enabled = true}}
 
 	local tempTempList = {}
 	for i=1,#currentGate.gate_list do
@@ -1458,7 +1458,7 @@ local function mouseHandler(event)
 		programVars.dialogState.enabled = true
 		programVars.dialogState.type = "text"
 		programVars.dialogState.target = "idc"
-		local gate = data.wsList[programVars.activeSlot+1]
+		local gate = data.wsList[programVars.activeSlot]
 		programVars.dialogState.content = gate.udhd_info.idc_code
 		programVars.dialogState.cursorPos = #programVars.dialogState.content+1
 	end
@@ -1581,7 +1581,7 @@ local function mouseHandler(event)
 						programVars.dialogState.type = "exit"
 					end
 				elseif mx > windx-6 then
-					local index = programVars.activeSlot+1
+					local index = programVars.activeSlot
 					if data.wsList[index] then
 						programVars.dialogState.enabled = true
 						programVars.dialogState.type = "info"
