@@ -6,6 +6,7 @@ from urllib import parse
 from LuaFileManager import LuaFileManager
 import json
 from Exceptions import MissingFieldError, BadTypeError
+import copy
 
 class UDHDSocket():
     def __init__(self,config):
@@ -203,8 +204,64 @@ class UDHDSocket():
         else:
             return 0
 
-    async def sendUDHDPacket(self,source,target):
-        pass
+    def decodeSingleVar(self,tbl,key):
+        if key in tbl:
+            tbl[key] = parse.unquote_plus(tbl[key])
+        return tbl
+
+    def decodeVars(self,tbl):
+        if "gate_info" in tbl:
+            gateInfo = tbl["gate_info"]
+            gateInfo = self.decodeSingleVar(gateInfo,"address")
+            gateInfo = self.decodeSingleVar(gateInfo,"type_code")
+            gateInfo = self.decodeSingleVar(gateInfo,"dialed_address")
+            gateInfo = self.decodeSingleVar(gateInfo,"version")
+            gateInfo = self.decodeSingleVar(gateInfo,"name")
+            tbl["gate_info"] = gateInfo
+        if "udhd_info" in tbl:
+            gateInfo = tbl["udhd_info"]
+            gateInfo = self.decodeSingleVar(gateInfo,"idc_code")
+            gateInfo = self.decodeSingleVar(gateInfo,"timer_text")
+            gateInfo = self.decodeSingleVar(gateInfo,"websocket_user")
+            gateInfo = self.decodeSingleVar(gateInfo,"version")
+        if "session_info" in tbl:
+            gateInfo = tbl["session_info"]
+            gateInfo = self.decodeSingleVar(gateInfo,"world_name")
+            gateInfo = self.decodeSingleVar(gateInfo,"host_user")
+            tbl["session_info"] = gateInfo
+        if "gate_list" in tbl:
+            newlist = []
+            for item in tbl["gate_list"]:
+                item = self.decodeSingleVar(item,"gate_address")
+                item = self.decodeSingleVar(item,"gate_code")
+                item = self.decodeSingleVar(item,"gate_name")
+                newlist.append(item)
+            tbl["gate_list"] = newlist
+        return tbl
+
+    def createUDHDPacket(self,source,target):
+        if not isinstance(source.extData,dict):
+            return None
+        lv = self.checkPermissions(source.extData,target.extData)
+        data = copy.deepcopy(source.extData["data"])
+        if lv == 1:
+            #Read-Only. Destroy IDC Code.
+            if "udhd_info" in data:
+                if "idc_code" in data["udhd_info"]:
+                    del ["udhd_info"]["idc_code"]
+            pass
+        if target["raw"]:
+            if lv == 3:
+                data["access_key"] = source.extData["rawkey"]
+                #Add access key
+                pass
+        else:
+            data = self.decodeVars(data)
+            if lv == 3:
+                data["access_key"] = source.extData["key"]
+                pass
+        data["id"] = source.id
+        return data
 
     def clientFromID(self,id):
         for client in self.connections:
@@ -223,7 +280,8 @@ class UDHDSocket():
                     for client in self.clients:
                         lv = self.checkPermissions(socket.extData,client.extData)
                         if lv != 0:
-                            await self.sendUDHDPacket(socket,client)
+                            data = self.createUDHDPacket(socket,client)
+                            await client.send_msg(json.dumps(data),self.error_handler)
         elif socket.status == "CLIENT_RUN":
             success, info, data = self.decodeJSONMessage(msg)
             if success:
