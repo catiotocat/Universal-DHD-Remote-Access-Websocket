@@ -7,6 +7,7 @@ from LuaFileManager import LuaFileManager
 import json
 from Exceptions import MissingFieldError, BadTypeError
 import copy
+from compat import tryConvertGateData
 
 class UDHDSocket():
     def __init__(self,config):
@@ -39,7 +40,7 @@ class UDHDSocket():
             except json.JSONDecodeError:
                 return False, "JSON Decode Error", None
             if not "type" in data:
-                return False, "Type Field Missing", None
+                return False, "Type Field Missing", data
             return True, data["type"], data
 
     def createPermissionPacket(self,client_extdata):
@@ -76,6 +77,25 @@ class UDHDSocket():
             else:
                 success, info, data = self.decodeJSONMessage(msg)
                 if not success:
+                    if info == "Type Field Missing":
+                        if "ws-key" in data:
+                            #1.0 UDHD
+                            key = parse.unquote_plus(data["ws-key"])
+                            newSocket.extData = {
+                                "key": key,
+                                "rawkey": data["ws-key"],
+                                "public": self.config.isPublic(key),
+                                "data": None,
+                                "compat":1
+                            }
+                            self.stargates.append(newSocket)
+                            newSocket.status = "UDHD_RUN"
+                            for client in self.clients:
+                                perms = self.createPermissionPacket(client.extData)
+                                await client.send_msg(json.dumps(perms),self.error_handler)
+                            await newSocket.send_msg("-QUERY",self.error_handler)
+                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=30)
+                            return
                     print(f"{newSocket.id}: Bad Init Message: {info}. Disconnecting.")
                     await newSocket.end(f"Bad Init Message: {info}. Disconnecting.")
                     self.connections.remove(newSocket)
@@ -91,7 +111,28 @@ class UDHDSocket():
                                 "key": key,
                                 "rawkey": data["access_key"],
                                 "public": self.config.isPublic(key),
-                                "data": None
+                                "data": None,
+                                "compat":0
+                            }
+                            self.stargates.append(newSocket)
+                            newSocket.status = "UDHD_RUN"
+                            for client in self.clients:
+                                perms = self.createPermissionPacket(client.extData)
+                                await client.send_msg(json.dumps(perms),self.error_handler)
+                            await newSocket.send_msg("-QUERY",self.error_handler)
+                            await newSocket.recv_loop(self.run_check,self.message_handler,self.error_handler,timeout=30)
+                            return
+                        elif info == "stargate":
+                            #2.0 UDHD
+                            if not "access_key" in data:
+                                raise MissingFieldError("access_key")
+                            key = parse.unquote_plus(data["access_key"])
+                            newSocket.extData = {
+                                "key": key,
+                                "rawkey": data["access_key"],
+                                "public": self.config.isPublic(key),
+                                "data": None,
+                                "compat":2
                             }
                             self.stargates.append(newSocket)
                             newSocket.status = "UDHD_RUN"
@@ -331,7 +372,12 @@ class UDHDSocket():
             socket.pinged = False
         if socket.status == "UDHD_RUN":
             success, info, data = self.decodeJSONMessage(msg)
-            if success:
+            if data != None:
+                if socket.extData["compat"] == 1:
+                    data = tryConvertGateData(data)
+                    info = "stargate"
+                elif socket.extData["compat"] == 2 and "access_key" in data:
+                    del data["access_key"]
                 if info == "stargate":
                     socket.extData["data"] = data
                     for client in self.clients:
