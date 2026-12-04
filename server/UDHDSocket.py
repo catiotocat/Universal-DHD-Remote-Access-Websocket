@@ -31,7 +31,7 @@ class UDHDSocket():
             return connection.respond(200,self.luaFileManager.getClient())
         
         elif(path == "/get_all_connected"):
-            queries = parse.parse_qs(fullTest)
+            queries = parse.parse_qs(fullTest.query)
             if not "key" in queries:
                 resp = connection.respond(401,json.dumps({"status":401,"message":"'key' parameter is required"}))
                 resp.headers["content-type"] = "application/json"
