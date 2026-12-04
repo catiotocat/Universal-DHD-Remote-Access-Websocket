@@ -17,7 +17,7 @@ settings.define("udhdRemoteAccess.accessKey",{
 })
 settings.define("udhdRemoteAccess.websocketUrl",{
 	description="Websocket URL for the server",
-	default = nil,
+	default = SERVER_URL,
 	type="string"
 })
 settings.define("udhdRemoteAccess.allowUpdates",{
@@ -32,7 +32,7 @@ settings.define("udhdRemoteAccess.apiKey",{
 })
 settings.define("udhdRemoteAccess.installPath",{
     description="The filepath at which the program was last installed. This is set automatically when downloading the program from the server.",
-    default = nil,
+    default = "client.lua",
     type="string"
 })
 settings.save() --save all changes to the computer settings
@@ -46,7 +46,7 @@ settings.save() --save all changes to the computer settings
 local strings = {
     ws = {
         title = "Setting Websocket URL",
-        null = "Not Set",
+        null = SERVER_URL or "Not Set",
         description = "This is the url of the Universal DHD Remote Access Server. The client program and the Universal DHD must be connected to the same server in order to communicate."
     },
     key = {
@@ -61,7 +61,7 @@ local strings = {
     },
     path = {
         title = "Setting Install Path",
-        null = "Not Set",
+        null = "client.lua",
         description = "This is where the client program will be downloaded on the computer. This can be anywhere, so long as it isn't read-only. It is recommended that you use \".lua\" as the file extension."
     }
 }
@@ -99,8 +99,10 @@ local function drawPage()
         local text = settings.get("udhdRemoteAccess.websocketUrl", "") or ""
         if text == "" then
             term.setTextColor(colors.gray)
-            text = "Not Set"
-            installReady = false
+            text = SERVER_URL or "Not Set"
+            if not SERVER_URL then
+                installReady = false
+            end
         end
         if #text > xsize then
             text = string.sub(text,1,xsize-1).."\187"
@@ -166,8 +168,7 @@ local function drawPage()
         local text = settings.get("udhdRemoteAccess.installPath", "") or ""
         if text == "" then
             term.setTextColor(colors.gray)
-            text = "Not Set"
-            installReady = false
+            text = "client.lua"
         end
         if #text > xsize then
             text = string.sub(text,1,xsize-1).."\187"
@@ -269,8 +270,8 @@ while running do
                     programState.page = "path"
                     programState.text = settings.get("udhdRemoteAccess.installPath", "") or ""
                 elseif programState.cursorPos == 4 then
-                    local url = settings.get("udhdRemoteAccess.websocketUrl") or ""
-                    local path = settings.get("udhdRemoteAccess.installPath") or ""
+                    local url = settings.get("udhdRemoteAccess.websocketUrl") or SERVER_URL or ""
+                    local path = settings.get("udhdRemoteAccess.installPath") or "client.lua"
                     if url ~= "" and path ~= "" then
                         running = false
                         exitType = 1 --run install
@@ -332,6 +333,9 @@ term.clear()
 if exitType == -1 then
     printError("Terminated")
 elseif exitType == 1 then
+    settings.set("udhdRemoteAccess.websocketUrl",settings.get("udhdRemoteAccess.websocketUrl"))
+    settings.set("udhdRemoteAccess.installPath",settings.get("udhdRemoteAccess.installPath"))
+    settings.save()
     local fname = settings.get("udhdRemoteAccess.installPath")
     if string.sub(fname,1,1) ~= "/" then
         fname = "/"..fname

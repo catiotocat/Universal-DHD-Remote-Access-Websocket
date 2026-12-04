@@ -1,8 +1,9 @@
 import asyncio
 
 class LuaFileManager():
-    def __init__(self,lua_folder_path):
+    def __init__(self,lua_folder_path,server_url):
         self.basepath = lua_folder_path
+        self.url = server_url
 
     def getClient(self):
         f = open(self.basepath+"client.lua")
@@ -14,6 +15,8 @@ class LuaFileManager():
         f = open(self.basepath+"installer.lua")
         dat = f.read()
         f.close()
+        if self.url != None:
+            dat = f"SERVER_URL = \"{self.url}\"\n" + dat
         return dat
 
     async def doLegacyUpdate(self,socketObj):

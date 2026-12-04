@@ -9,6 +9,7 @@ class ConfigHandler():
         self.adminKeys = []
         self.bypassKeys = []
         self.forceHidden = False
+        self.url = None
         self.loadConfig(configPath)
 
     def loadConfig(self,path): #May potentially raise a bunch of exceptions
@@ -58,6 +59,8 @@ class ConfigHandler():
             if config["restrictDataAccess"] == True:
                 self.forceHidden = True
                 print("Gates are forced to hidden")
+        if "connectionurl" in config:
+            self.url = config["connectionurl"]
 
     def isAdmin(self,key):
         return key in self.adminKeys

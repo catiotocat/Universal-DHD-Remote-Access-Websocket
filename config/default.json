@@ -6,5 +6,6 @@
     "bypassKeys":[
         "bypass"
     ],
-    "forceHidden":false
+    "forceHidden":false,
+    "connectionurl":"ws://localhost:8059"
 }
