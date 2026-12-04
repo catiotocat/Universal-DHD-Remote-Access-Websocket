@@ -23,23 +23,38 @@ class UDHDSocket():
 
     async def requestHandler(self,connection,request):
         print(request.path)
-        if(request.path == "/installer.lua"):
+        fullTest = parse.urlsplit(request.path)
+        path = fullTest.path
+        if(path == "/installer.lua"):
             return connection.respond(200,self.luaFileManager.getInstaller())
-        elif(request.path == "/client.lua"):
+        elif(path == "/client.lua"):
             return connection.respond(200,self.luaFileManager.getClient())
-        elif(request.path == "/get_all_connected"):
-            data = []
-            for client in self.connections:
-                item = {
-                    "id":client.id,
-                    "status":client.status,
-                    "extData":client.extData,
-                    "remote":str(client.address)
-                }
-                data.append(item)
-            resp = connection.respond(200,json.dumps(data))
-            resp.headers["content-type"] = "application/json"
-            return resp
+        
+        elif(path == "/get_all_connected"):
+            queries = parse.parse_qs(fullTest)
+            if not "key" in queries:
+                resp = connection.respond(401,json.dumps({"status":401,"message":"'key' parameter is required"}))
+                resp.headers["content-type"] = "application/json"
+                return resp
+            else:
+                if self.config.isAdmin(queries["key"]):
+                    data = []
+                    for client in self.connections:
+                        item = {
+                            "id":client.id,
+                            "status":client.status,
+                            "extData":client.extData,
+                            "remote":str(client.address)
+                        }
+                        data.append(item)
+                    resp = connection.respond(200,json.dumps(data))
+                    resp.headers["content-type"] = "application/json"
+                    return resp
+                else:
+                    resp = connection.respond(403,json.dumps({"status":403,"message":"Provided key is not an admin key"}))
+                    resp.headers["content-type"] = "application/json"
+                    return resp
+                    
         elif(request.path != "/"):
             return connection.respond(404,"File Not Found")
         return None
