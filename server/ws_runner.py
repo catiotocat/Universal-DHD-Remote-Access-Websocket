@@ -1,5 +1,5 @@
 import asyncio
-import uuid
+from datetime import datetime
 
 class ws_runner():
     def __init__(self,websocket):
@@ -9,12 +9,17 @@ class ws_runner():
         self.address = websocket.remote_address
         self.extData = None
         self.pinged = False
+        self.headers = websocket.request.headers
+        self.useragent = self.headers.get_all("User-Agent")
+        self.timestamp_connected = datetime.now()
+        self.timestamp_lastmessage = None
 
     async def recv_loop(self,runcheck_handler,message_handler,error_handler,timeout=40):
         while await runcheck_handler(self):
             try:
                 async with asyncio.timeout(timeout):
                     msg = await self.websocket.recv()
+                    self.timestamp_lastmessage = datetime.now()
                     await message_handler(self,msg)
             except Exception as ex:
                 await error_handler(self,ex)
@@ -23,6 +28,7 @@ class ws_runner():
         try:
             async with asyncio.timeout(timeout):
                 msg = await self.websocket.recv()
+                self.timestamp_lastmessage = datetime.now()
                 return msg
         except Exception as ex:
             await error_handler(self,ex)

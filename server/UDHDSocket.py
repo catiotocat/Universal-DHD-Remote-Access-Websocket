@@ -40,11 +40,22 @@ class UDHDSocket():
                 if self.config.isAdmin(queries["key"][0]):
                     data = []
                     for client in self.connections:
+                        tstamp_connect = client.timestamp_connected
+                        if tstamp_connect != None:
+                            tstamp_connect = tstamp_connect.isoformat()
+                        tstamp_msg = client.timestamp_lastmessage
+                        if tstamp_msg != None:
+                            tstamp_msg = tstamp_msg.isoformat()
+                        
                         item = {
                             "id":client.id,
                             "status":client.status,
                             "extData":client.extData,
-                            "remote":str(client.address)
+                            "useragent":str(client.useragent),
+                            "remote":str(client.address),
+                            "rawheaders":str(client.headers),
+                            "timestamp_connected":tstamp_connect,
+                            "timestamp_lastmessage":tstamp_msg
                         }
                         data.append(item)
                     resp = connection.respond(200,json.dumps(data))
