@@ -37,7 +37,7 @@ class UDHDSocket():
                 resp.headers["content-type"] = "application/json"
                 return resp
             else:
-                if self.config.isAdmin(queries["key"]):
+                if self.config.isAdmin(queries["key"][0]):
                     data = []
                     for client in self.connections:
                         item = {
