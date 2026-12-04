@@ -33,7 +33,8 @@ class UDHDSocket():
                 item = {
                     "id":client.id,
                     "status":client.status,
-                    "extData":client.extData
+                    "extData":client.extData,
+                    "remote":str(client.address)
                 }
                 data.append(item)
             resp = connection.respond(200,json.dumps(data))

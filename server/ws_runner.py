@@ -6,6 +6,7 @@ class ws_runner():
         self.websocket = websocket
         self.id = str(websocket.id)
         self.status = "INIT"
+        self.address = websocket.remote_address
         self.extData = None
         self.pinged = False
 
