@@ -27,6 +27,18 @@ class UDHDSocket():
             return connection.respond(200,self.luaFileManager.getInstaller())
         elif(request.path == "/client.lua"):
             return connection.respond(200,self.luaFileManager.getClient())
+        elif(request.path == "/get_all_connected"):
+            data = []
+            for client in self.connections:
+                item = {
+                    "id":client.id,
+                    "status":client.status,
+                    "extData":client.extData
+                }
+                data.append(item)
+            resp = connection.respond(200,json.dumps(data))
+            resp.headers["content-type"] = "application/json"
+            return resp
         elif(request.path != "/"):
             return connection.respond(404,"File Not Found")
         return None
