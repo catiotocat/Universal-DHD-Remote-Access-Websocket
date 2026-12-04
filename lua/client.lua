@@ -1,6 +1,6 @@
 -- This program was designed to run inside of CraftOS-PC
 -- You can download CraftOS-PC from https://www.craftos-pc.cc/
-local programVersion = "3.0.0"
+local programVersion = "3.1.0"
 
 if not term then --Check if the program is running inside CraftOS-PC
 	print("This program was designed to run inside of CraftOS-PC")
@@ -1273,6 +1273,7 @@ local function wsHandler(event)
 				if packet.type == "ping" then
 					pcall(programVars.ws.send,textutils.serialiseJSON({type="pong"}))
 				elseif packet.type == "perms" then
+					-- debugWrite("perms get")
 					data.perms = packet
 					for i, slot in pairs(data.wsList) do
 						local found = false
@@ -1283,6 +1284,11 @@ local function wsHandler(event)
 						end
 						if not found then
 							data.wsList[slot.id] = nil
+						else
+							if not data.wsList[programVars.activeSlot] then
+								programVars.activeSlot = slot.id
+								-- debugWrite("perms wrote activeslot")
+							end
 						end
 					end
 				elseif packet.type == "stargates" then
@@ -1293,6 +1299,9 @@ local function wsHandler(event)
 						else
 							local slotNo = gate.id
 							data.wsList[slotNo] = gate
+							if not data.wsList[programVars.activeSlot] then
+								programVars.activeSlot = gate.id
+							end
 						end
 					end
 				elseif packet.type == "stargate" then
@@ -1302,6 +1311,9 @@ local function wsHandler(event)
 					else
 						local slotNo = packet.id
 						data.wsList[slotNo] = packet
+						if not data.wsList[programVars.activeSlot] then
+							programVars.activeSlot = packet.id
+						end
 					end
 				else
 					debugWrite("Unknown Type: "..packet.type)
