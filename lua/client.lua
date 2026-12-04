@@ -1,6 +1,6 @@
 -- This program was designed to run inside of CraftOS-PC
 -- You can download CraftOS-PC from https://www.craftos-pc.cc/
-local programVersion = "3.1.0"
+local programVersion = "3.1.2"
 
 if not term then --Check if the program is running inside CraftOS-PC
 	print("This program was designed to run inside of CraftOS-PC")
@@ -1315,6 +1315,9 @@ local function wsHandler(event)
 							programVars.activeSlot = packet.id
 						end
 					end
+				elseif packet.type == "success" or packet.type == "error" then
+					output = packet.source..": "..packet.status..": "..packet.message
+					debugWrite(output)
 				else
 					debugWrite("Unknown Type: "..packet.type)
 				end
