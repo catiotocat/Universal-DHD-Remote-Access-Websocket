@@ -1,6 +1,9 @@
 from urllib import parse
 
 def tryConvertGateData(gateData):
+	if not "controlState" in gateData:
+		print("Cannot Convert. Pre-1.0 Data Packet")
+		return gateData
 	convertedData = {
 		"type":"stargate",
 		"gate_status":gateData["gateStatus"],
@@ -65,37 +68,37 @@ def tryConvertGateData(gateData):
 
 	return convertedData
 
-def decodeSingleVar(self,tbl,key):
+def decodeSingleVar(tbl,key):
 	if key in tbl:
 		tbl[key] = parse.unquote_plus(tbl[key])
 	return tbl
 
-def decodeVars(self,tbl):
+def decodeVars(tbl):
 	if "gate_info" in tbl:
 		gateInfo = tbl["gate_info"]
-		gateInfo = self.decodeSingleVar(gateInfo,"address")
-		gateInfo = self.decodeSingleVar(gateInfo,"type_code")
-		gateInfo = self.decodeSingleVar(gateInfo,"dialed_address")
-		gateInfo = self.decodeSingleVar(gateInfo,"version")
-		gateInfo = self.decodeSingleVar(gateInfo,"name")
+		gateInfo = decodeSingleVar(gateInfo,"address")
+		gateInfo = decodeSingleVar(gateInfo,"type_code")
+		gateInfo = decodeSingleVar(gateInfo,"dialed_address")
+		gateInfo = decodeSingleVar(gateInfo,"version")
+		gateInfo = decodeSingleVar(gateInfo,"name")
 		tbl["gate_info"] = gateInfo
 	if "udhd_info" in tbl:
 		gateInfo = tbl["udhd_info"]
-		gateInfo = self.decodeSingleVar(gateInfo,"idc_code")
-		gateInfo = self.decodeSingleVar(gateInfo,"timer_text")
-		gateInfo = self.decodeSingleVar(gateInfo,"websocket_user")
-		gateInfo = self.decodeSingleVar(gateInfo,"version")
+		gateInfo = decodeSingleVar(gateInfo,"idc_code")
+		gateInfo = decodeSingleVar(gateInfo,"timer_text")
+		gateInfo = decodeSingleVar(gateInfo,"websocket_user")
+		gateInfo = decodeSingleVar(gateInfo,"version")
 	if "session_info" in tbl:
 		gateInfo = tbl["session_info"]
-		gateInfo = self.decodeSingleVar(gateInfo,"world_name")
-		gateInfo = self.decodeSingleVar(gateInfo,"host_user")
+		gateInfo = decodeSingleVar(gateInfo,"world_name")
+		gateInfo = decodeSingleVar(gateInfo,"host_user")
 		tbl["session_info"] = gateInfo
 	if "gate_list" in tbl:
 		newlist = []
 		for item in tbl["gate_list"]:
-			item = self.decodeSingleVar(item,"gate_address")
-			item = self.decodeSingleVar(item,"gate_code")
-			item = self.decodeSingleVar(item,"gate_name")
+			item = decodeSingleVar(item,"gate_address")
+			item = decodeSingleVar(item,"gate_code")
+			item = decodeSingleVar(item,"gate_name")
 			newlist.append(item)
 		tbl["gate_list"] = newlist
 	return tbl
