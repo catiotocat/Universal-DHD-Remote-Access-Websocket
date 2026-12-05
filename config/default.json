@@ -7,5 +7,6 @@
         "bypass"
     ],
     "forceHidden":false,
-    "connectionurl":"ws://localhost:8059"
+    "connectionurl":"ws://localhost:8059",
+    "defaultAccessLevel":0
 }

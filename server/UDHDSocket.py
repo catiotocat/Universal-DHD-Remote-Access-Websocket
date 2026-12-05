@@ -411,12 +411,12 @@ class UDHDSocket():
             if data != None:
                 if socket.extData["compat"] == 0:
                     #really f*cking old format
-                    data = tryConvertAncientData(data)
+                    data = tryConvertAncientData(data,self.config.defaultAccessLevel)
                     info = "stargate"
                     data["type"] = "stargate"
 
                 elif socket.extData["compat"] == 1:
-                    data = tryConvertGateData(data)
+                    data = tryConvertGateData(data,self.config.defaultAccessLevel)
                     info = "stargate"
                     data["type"] = "stargate"
                 elif socket.extData["compat"] == 2 and "access_key" in data:

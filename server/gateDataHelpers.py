@@ -1,6 +1,6 @@
 from urllib import parse
 
-def tryConvertAncientData(gateData):
+def tryConvertAncientData(gateData,defaultAccessLevel=0):
 	convertedData = {
 		"type":"stargate",
 		"gate_status":0,
@@ -36,7 +36,7 @@ def tryConvertAncientData(gateData):
 			"user_limit":gateData["playerMax"],
 			"is_headless":False,
 			"is_hidden":False,
-			"access_level":0
+			"access_level":defaultAccessLevel
 		},
 		"gate_list":[],
 	}
@@ -60,7 +60,7 @@ def tryConvertAncientData(gateData):
 		convertedData["control_state"] = 3
 	return convertedData
 
-def tryConvertGateData(gateData):
+def tryConvertGateData(gateData,defaultAccessLevel=0):
 	if not "gateInfo" in gateData:
 		gateData["gateInfo"] = {
 			"gate_cs_en":False,
@@ -108,7 +108,7 @@ def tryConvertGateData(gateData):
 			"user_limit":gateData["playerMax"],
 			"is_headless":False,
 			"is_hidden":False,
-			"access_level":0
+			"access_level":defaultAccessLevel
 		},
 		"gate_list":[],
 	}
