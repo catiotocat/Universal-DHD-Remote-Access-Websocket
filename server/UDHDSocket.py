@@ -7,7 +7,7 @@ from LuaFileManager import LuaFileManager
 import json
 from Exceptions import MissingFieldError, BadTypeError
 import copy
-from gateDataHelpers import tryConvertGateData, decodeVars
+from gateDataHelpers import tryConvertGateData, decodeVars, tryConvertAncientData
 
 class UDHDSocket():
     def __init__(self,config):
@@ -119,14 +119,24 @@ class UDHDSocket():
                     if info == "Type Field Missing":
                         if "ws-key" in data:
                             #1.0 UDHD
-                            key = parse.unquote_plus(data["ws-key"])
-                            newSocket.extData = {
-                                "key": key,
-                                "rawkey": data["ws-key"],
-                                "public": self.config.isPublic(key),
-                                "data": None,
-                                "compat":1
-                            }
+                            if "controlState" in data:
+                                key = parse.unquote_plus(data["ws-key"])
+                                newSocket.extData = {
+                                    "key": key,
+                                    "rawkey": data["ws-key"],
+                                    "public": self.config.isPublic(key),
+                                    "data": None,
+                                    "compat":1
+                                }
+                            else:
+                                newSocket.extData = {
+                                    "key": data["ws-key"],
+                                    "rawkey": data["ws-key"],
+                                    "public": self.config.isPublic(data["ws-key"]),
+                                    "data": None,
+                                    "compat":0,
+                                    "compat_slot":data["slot"]
+                                }
                             self.stargates.append(newSocket)
                             newSocket.status = "UDHD_RUN"
                             for client in self.clients:
@@ -274,7 +284,10 @@ class UDHDSocket():
             if isinstance(ex,asyncio.TimeoutError):
                 if not socket.pinged:
                     socket.pinged = True
-                    await socket.send_msg("-PING",self.error_handler)
+                    if socket.extData["compat"] != None:
+                        await socket.send_msg("-QUERY",self.error_handler)
+                    else:
+                        await socket.send_msg("-PING",self.error_handler)
                 else:
                     socket.status = "UDHD_TIMEOUT"
                     print(f"{socket.id}: Timeout. Disconnecting.")
@@ -396,7 +409,13 @@ class UDHDSocket():
         if socket.status == "UDHD_RUN":
             success, info, data = self.decodeJSONMessage(msg)
             if data != None:
-                if socket.extData["compat"] == 1:
+                if socket.extData["compat"] == 0:
+                    #really f*cking old format
+                    data = tryConvertAncientData(data)
+                    info = "stargate"
+                    data["type"] = "stargate"
+
+                elif socket.extData["compat"] == 1:
                     data = tryConvertGateData(data)
                     info = "stargate"
                     data["type"] = "stargate"
@@ -439,11 +458,38 @@ class UDHDSocket():
                                 if "parameter" in data:
                                     parameter = data["parameter"]
                                 print(f"{socket.id}: Handling command: {command} with paramter {parameter} and target {target.id}")
-                                if parameter:
-                                    finalMessage = str(command) + str(parameter)
+                                if target.extData["compat"] == 0:
+                                    slotStr = str(target.extData["compat_slot"])
+                                    if len(slotStr) == 1:
+                                        slotStr = "0"+slotStr
+                                    if command == 0: #Query
+                                        await target.send_msg(f"{slotStr}0-",self.error_handler)
+                                    elif command == 1: #Dial Normally. Requires 2 Commands for Older Units
+                                        await target.send_msg(f"{slotStr}A{parameter}",self.error_handler)
+                                        await target.send_msg(f"{slotStr}1-",self.error_handler)
+                                    elif command == 2: #Dial Instantly. Requires 2 Commands for Older Units
+                                        await target.send_msg(f"{slotStr}A{parameter}",self.error_handler)
+                                        await target.send_msg(f"{slotStr}3-",self.error_handler)
+                                    elif command == 3: #Cancel Dial
+                                        await target.send_msg(f"{slotStr}6-",self.error_handler)
+                                    elif command == 4: #Close Wormhole (why are these 2 switched on the old one...)
+                                        await target.send_msg(f"{slotStr}5-",self.error_handler)
+                                    elif command == 5: #Iris Toggle
+                                        await target.send_msg(f"{slotStr}4-",self.error_handler)
+                                    elif command == 6: #IDC Toggle
+                                        await target.send_msg(f"{slotStr}7-",self.error_handler)
+                                    elif command == 7: #IDC Code
+                                        await target.send_msg(f"{slotStr}B{parameter}",self.error_handler)
+                                    elif command == 8: #GDO Code
+                                        await target.send_msg(f"{slotStr}C{parameter}",self.error_handler)
+                                    elif command == 9: #DHD Dialing (Not Supported)
+                                        pass
                                 else:
-                                    finalMessage = str(command)
-                                await target.send_msg(finalMessage,self.error_handler)
+                                    if parameter:
+                                        finalMessage = str(command) + str(parameter)
+                                    else:
+                                        finalMessage = str(command)
+                                    await target.send_msg(finalMessage,self.error_handler)
                                 await socket.send_msg(json.dumps({"type":"success","source":"command","status":200,"message":"Command Sent"}),self.error_handler)
 
     async def run_check(self,socket):

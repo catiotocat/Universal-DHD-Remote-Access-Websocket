@@ -1,9 +1,78 @@
 from urllib import parse
 
+def tryConvertAncientData(gateData):
+	convertedData = {
+		"type":"stargate",
+		"gate_status":0,
+		"control_state":-1,
+		"gate_info":{
+			"address":gateData["addr"],
+			"type_code":gateData["group"],
+			"open":gateData["locked"], #wtf was past me on when making this sh*t
+			"iris_present":gateData["irisPresent"],
+			"iris_closed":gateData["irisClose"],
+			"name":"Unknown",
+			"version":"Unknown",
+			"dialed_address":gateData["dialedAddr"],
+			"remote_iris":gateData["gdo"],
+			"cs_enabled":False,
+			"cs_visible":False
+		},
+		"udhd_info":{
+			"version":"REALLY F*CKING OLD [COMPAT]",
+			"idc_enabled":gateData["idcEN"],
+			"idc_present":True,
+			"idc_code":gateData["idcCODE"],
+			"websocket_user":"Unknown",
+			"timer_text":"TIMER: ",
+			"timer_enabled":False,
+			"timer_seconds":0,
+			"timer_minutes":0
+		},
+		"session_info":{
+			"world_name":"Unknown",
+			"host_user":"Unknown",
+			"user_count":gateData["playerCount"],
+			"user_limit":gateData["playerMax"],
+			"is_headless":False,
+			"is_hidden":False,
+			"access_level":0
+		},
+		"gate_list":[],
+	}
+	if gateData["gateStatus"] > 3:
+		convertedData["gate_status"] = 3
+	else:
+		convertedData["gate_status"] = gateData["gateStatus"]
+	if "timerText" in gateData:
+		convertedData["udhd_info"]["timer_text"] = gateData["timerText"]
+	if "sec" in gateData and "min" in gateData:
+		convertedData["udhd_info"]["timer_enabled"] = True
+		convertedData["udhd_info"]["timer_minutes"] = gateData["min"]
+		convertedData["udhd_info"]["timer_seconds"] = gateData["sec"]
+	if not gateData["active"]: #another wtf moment here
+		convertedData["control_state"] = 0
+	elif gateData["cancelable"]:
+		convertedData["control_state"] = 1
+	elif gateData["closeable"]:
+		convertedData["control_state"] = 2
+	elif gateData["incoming"]:
+		convertedData["control_state"] = 3
+	return convertedData
+
 def tryConvertGateData(gateData):
-	if not "controlState" in gateData:
-		print("Cannot Convert. Pre-1.0 Data Packet")
-		return gateData
+	if not "gateInfo" in gateData:
+		gateData["gateInfo"] = {
+			"gate_cs_en":False,
+			"gate_cs_vis":False,
+			"gate_name":"Unknown",
+			"gate_version":"Unknown",
+			"dhd_version": "OLD",
+			"user_name":"Unknown",
+			"session_name":"Unknown",
+			"host_name":"Unknown",
+			"access_level":"Unknown",
+		}
 	convertedData = {
 		"type":"stargate",
 		"gate_status":gateData["gateStatus"],
