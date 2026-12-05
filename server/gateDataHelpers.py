@@ -1,3 +1,5 @@
+from urllib import parse
+
 def tryConvertGateData(gateData):
 	convertedData = {
 		"type":"stargate",
@@ -62,3 +64,38 @@ def tryConvertGateData(gateData):
 		convertedData["session_info"]["access_level"] = 5
 
 	return convertedData
+
+def decodeSingleVar(self,tbl,key):
+	if key in tbl:
+		tbl[key] = parse.unquote_plus(tbl[key])
+	return tbl
+
+def decodeVars(self,tbl):
+	if "gate_info" in tbl:
+		gateInfo = tbl["gate_info"]
+		gateInfo = self.decodeSingleVar(gateInfo,"address")
+		gateInfo = self.decodeSingleVar(gateInfo,"type_code")
+		gateInfo = self.decodeSingleVar(gateInfo,"dialed_address")
+		gateInfo = self.decodeSingleVar(gateInfo,"version")
+		gateInfo = self.decodeSingleVar(gateInfo,"name")
+		tbl["gate_info"] = gateInfo
+	if "udhd_info" in tbl:
+		gateInfo = tbl["udhd_info"]
+		gateInfo = self.decodeSingleVar(gateInfo,"idc_code")
+		gateInfo = self.decodeSingleVar(gateInfo,"timer_text")
+		gateInfo = self.decodeSingleVar(gateInfo,"websocket_user")
+		gateInfo = self.decodeSingleVar(gateInfo,"version")
+	if "session_info" in tbl:
+		gateInfo = tbl["session_info"]
+		gateInfo = self.decodeSingleVar(gateInfo,"world_name")
+		gateInfo = self.decodeSingleVar(gateInfo,"host_user")
+		tbl["session_info"] = gateInfo
+	if "gate_list" in tbl:
+		newlist = []
+		for item in tbl["gate_list"]:
+			item = self.decodeSingleVar(item,"gate_address")
+			item = self.decodeSingleVar(item,"gate_code")
+			item = self.decodeSingleVar(item,"gate_name")
+			newlist.append(item)
+		tbl["gate_list"] = newlist
+	return tbl

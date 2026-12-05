@@ -7,7 +7,7 @@ from LuaFileManager import LuaFileManager
 import json
 from Exceptions import MissingFieldError, BadTypeError
 import copy
-from compat import tryConvertGateData
+from server.gateDataHelpers import tryConvertGateData, decodeVars
 
 class UDHDSocket():
     def __init__(self,config):
@@ -170,7 +170,7 @@ class UDHDSocket():
                                 "rawkey": data["access_key"],
                                 "public": self.config.isPublic(key),
                                 "data": None,
-                                "compat":0
+                                "compat":None
                             }
                             self.stargates.append(newSocket)
                             newSocket.status = "UDHD_RUN"
@@ -358,41 +358,6 @@ class UDHDSocket():
                 return 0
             return 1
 
-    def decodeSingleVar(self,tbl,key):
-        if key in tbl:
-            tbl[key] = parse.unquote_plus(tbl[key])
-        return tbl
-
-    def decodeVars(self,tbl):
-        if "gate_info" in tbl:
-            gateInfo = tbl["gate_info"]
-            gateInfo = self.decodeSingleVar(gateInfo,"address")
-            gateInfo = self.decodeSingleVar(gateInfo,"type_code")
-            gateInfo = self.decodeSingleVar(gateInfo,"dialed_address")
-            gateInfo = self.decodeSingleVar(gateInfo,"version")
-            gateInfo = self.decodeSingleVar(gateInfo,"name")
-            tbl["gate_info"] = gateInfo
-        if "udhd_info" in tbl:
-            gateInfo = tbl["udhd_info"]
-            gateInfo = self.decodeSingleVar(gateInfo,"idc_code")
-            gateInfo = self.decodeSingleVar(gateInfo,"timer_text")
-            gateInfo = self.decodeSingleVar(gateInfo,"websocket_user")
-            gateInfo = self.decodeSingleVar(gateInfo,"version")
-        if "session_info" in tbl:
-            gateInfo = tbl["session_info"]
-            gateInfo = self.decodeSingleVar(gateInfo,"world_name")
-            gateInfo = self.decodeSingleVar(gateInfo,"host_user")
-            tbl["session_info"] = gateInfo
-        if "gate_list" in tbl:
-            newlist = []
-            for item in tbl["gate_list"]:
-                item = self.decodeSingleVar(item,"gate_address")
-                item = self.decodeSingleVar(item,"gate_code")
-                item = self.decodeSingleVar(item,"gate_name")
-                newlist.append(item)
-            tbl["gate_list"] = newlist
-        return tbl
-
     def createUDHDPacket(self,source,target):
         if not "data" in source.extData:
             print(f"{source.id} has no data for {target.id}")
@@ -412,7 +377,7 @@ class UDHDSocket():
                 #add access key
                 data["access_key"] = source.extData["rawkey"]
         else:
-            data = self.decodeVars(data)
+            data = decodeVars(data)
             if lv == 3:
                 #add access key
                 data["access_key"] = source.extData["key"]
