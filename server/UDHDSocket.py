@@ -7,7 +7,7 @@ from LuaFileManager import LuaFileManager
 import json
 from Exceptions import MissingFieldError, BadTypeError
 import copy
-from server.gateDataHelpers import tryConvertGateData, decodeVars
+from gateDataHelpers import tryConvertGateData, decodeVars
 
 class UDHDSocket():
     def __init__(self,config):
