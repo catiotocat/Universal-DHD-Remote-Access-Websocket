@@ -1,6 +1,6 @@
 -- This program was designed to run inside of CraftOS-PC
 -- You can download CraftOS-PC from https://www.craftos-pc.cc/
-local programVersion = "3.1.2"
+local programVersion = "3.1.3"
 
 if not term then --Check if the program is running inside CraftOS-PC
 	print("This program was designed to run inside of CraftOS-PC")
@@ -276,7 +276,7 @@ local function init()
 	--Convert access key list to json
 	local keys = {}
 	for key in string.gmatch(config.accessKey, "[^;]+") do
-		table.insert(keys,textutils.urlEncode(key))
+		table.insert(keys,key)
 	end
 	local authData = {keys=keys,raw=false,type="client_init"}
 	config.accessKey = textutils.serialiseJSON(authData)

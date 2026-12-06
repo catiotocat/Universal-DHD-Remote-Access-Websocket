@@ -224,7 +224,10 @@ class UDHDSocket():
                             is_user_bypass = False
                             keys = []
                             for key in data["keys"]:
-                                keys.append(parse.unquote_plus(key))
+                                if rawMode:
+                                    keys.append(parse.unquote_plus(key))
+                                else:
+                                    keys.append(key)
                             for key in keys:
                                 if self.config.isAdmin(key):
                                     is_user_admin = True
@@ -456,7 +459,10 @@ class UDHDSocket():
                                 command = data["command"]
                                 parameter = None
                                 if "parameter" in data:
-                                    parameter = data["parameter"]
+                                    if socket.extData["raw"]:
+                                        parameter = parse.unquote_plus(data["parameter"])
+                                    else:
+                                        parameter = data["parameter"]
                                 print(f"{socket.id}: Handling command: {command} with paramter {parameter} and target {target.id}")
                                 if target.extData["compat"] == 0:
                                     slotStr = str(target.extData["compat_slot"])
