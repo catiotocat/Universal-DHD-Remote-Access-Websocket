@@ -72,7 +72,7 @@ class UDHDSocket():
 
     def decodeJSONMessage(self,msg):
         if not (msg.startswith("{") and msg.endswith("}")):
-            return False, "Not JSON", None
+            return False, "Not a JSON table", None
         else:
             try:
                 data = json.loads(msg)
