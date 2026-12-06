@@ -15,7 +15,7 @@ def tryConvertAncientData(gateData,defaultAccessLevel=0):
 			"version":"Unknown",
 			"dialed_address":gateData["dialedAddr"],
 			"remote_iris":gateData["gdo"],
-			"cs_enabled":False,
+			"cs_enabled":True, #To enable cs gate list
 			"cs_visible":False
 		},
 		"udhd_info":{
@@ -34,7 +34,7 @@ def tryConvertAncientData(gateData,defaultAccessLevel=0):
 			"host_user":"Unknown",
 			"user_count":gateData["playerCount"],
 			"user_limit":gateData["playerMax"],
-			"is_headless":False,
+			"is_headless":True, #UDHDs this old are only designed to run on headlesses
 			"is_hidden":False,
 			"access_level":defaultAccessLevel
 		},
@@ -63,7 +63,7 @@ def tryConvertAncientData(gateData,defaultAccessLevel=0):
 def tryConvertGateData(gateData,defaultAccessLevel=0):
 	if not "gateInfo" in gateData:
 		gateData["gateInfo"] = {
-			"gate_cs_en":False,
+			"gate_cs_en":True, #To enable cs gate list
 			"gate_cs_vis":False,
 			"gate_name":"Unknown",
 			"gate_version":"Unknown",
