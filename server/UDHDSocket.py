@@ -29,7 +29,6 @@ class UDHDSocket():
             return connection.respond(200,self.luaFileManager.getInstaller())
         elif(path == "/client.lua"):
             return connection.respond(200,self.luaFileManager.getClient())
-        
         elif(path == "/get_all_connected"):
             queries = parse.parse_qs(fullTest.query)
             if not "key" in queries:
@@ -65,7 +64,42 @@ class UDHDSocket():
                     resp = connection.respond(403,json.dumps({"status":403,"message":"Provided key is not an admin key"}))
                     resp.headers["content-type"] = "application/json"
                     return resp
-                    
+        elif(path == "/command"):
+                    queries = parse.parse_qs(fullTest.query)
+                    if not "key" in queries or not "command" in queries or not "target" in queries:
+                        resp = connection.respond(401,json.dumps({"status":401,"message":"missing a required parameter"}))
+                        resp.headers["content-type"] = "application/json"
+                        return resp
+                    else:
+                        keys = queries["key"]
+                        for key in keys:
+                            if self.config.isAdmin(key):
+                                is_user_admin = True
+                            if self.config.isBypass(key):
+                                is_user_bypass = True
+                        extData = {
+                            "keys": keys,
+                            "raw": False,
+                            "admin": is_user_admin,
+                            "bypass": is_user_bypass,
+                            "unsafe": False
+                        }
+                        if "parameter" in data:
+                            response = await self.commandHandler({
+                                "id":str(keys),
+                                "raw":False,
+                                "extData":extData
+                            },data["target"],data["command"],data["parameter"])
+                        else:
+                            response = await self.commandHandler({
+                                "id":str(keys),
+                                "raw":False,
+                                "extData":extData
+                            },data["target"],data["command"])
+                        decodedResp = json.loads(response)
+                        resp = connection.respond(decodedResp["status"],response)
+                        resp.headers["content-type"] = "application/json"
+                        return resp
         elif(request.path != "/"):
             return connection.respond(404,"File Not Found")
         return None
