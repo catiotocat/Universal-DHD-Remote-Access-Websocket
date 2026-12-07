@@ -65,43 +65,43 @@ class UDHDSocket():
                     resp.headers["content-type"] = "application/json"
                     return resp
         elif(path == "/command"):
-                    queries = parse.parse_qs(fullTest.query)
-                    if not "key" in queries or not "command" in queries or not "target" in queries:
-                        resp = connection.respond(400,json.dumps({"status":400,"message":"missing a required parameter"}))
-                        resp.headers["content-type"] = "application/json"
-                        return resp
-                    else:
-                        keys = queries["key"]
-                        is_user_admin = False
-                        is_user_bypass = False
-                        for key in keys:
-                            if self.config.isAdmin(key):
-                                is_user_admin = True
-                            if self.config.isBypass(key):
-                                is_user_bypass = True
-                        extData = {
-                            "keys": keys,
-                            "raw": False,
-                            "admin": is_user_admin,
-                            "bypass": is_user_bypass,
-                            "unsafe": False
-                        }
-                        if "parameter" in queries:
-                            response = await self.commandHandler({
-                                "id":str(keys),
-                                "raw":False,
-                                "extData":extData
-                            },queries["target"][0],queries["command"][0],queries["parameter"][0])
-                        else:
-                            response = await self.commandHandler({
-                                "id":str(keys),
-                                "raw":False,
-                                "extData":extData
-                            },data["target"],data["command"])
-                        decodedResp = json.loads(response)
-                        resp = connection.respond(decodedResp["status"],response)
-                        resp.headers["content-type"] = "application/json"
-                        return resp
+            queries = parse.parse_qs(fullTest.query)
+            if not "key" in queries or not "command" in queries or not "target" in queries:
+                resp = connection.respond(400,json.dumps({"status":400,"message":"missing a required parameter"}))
+                resp.headers["content-type"] = "application/json"
+                return resp
+            else:
+                keys = queries["key"]
+                is_user_admin = False
+                is_user_bypass = False
+                for key in keys:
+                    if self.config.isAdmin(key):
+                        is_user_admin = True
+                    if self.config.isBypass(key):
+                        is_user_bypass = True
+                extData = {
+                    "keys": keys,
+                    "raw": False,
+                    "admin": is_user_admin,
+                    "bypass": is_user_bypass,
+                    "unsafe": False
+                }
+                if "parameter" in queries:
+                    response = await self.commandHandler({
+                        "id":str(keys),
+                        "raw":False,
+                        "extData":extData
+                    },queries["target"][0],queries["command"][0],queries["parameter"][0])
+                else:
+                    response = await self.commandHandler({
+                        "id":str(keys),
+                        "raw":False,
+                        "extData":extData
+                    },data["target"],data["command"])
+                decodedResp = json.loads(response)
+                resp = connection.respond(decodedResp["status"],response)
+                resp.headers["content-type"] = "application/json"
+                return resp
         elif(request.path != "/"):
             return connection.respond(404,"File Not Found")
         return None
