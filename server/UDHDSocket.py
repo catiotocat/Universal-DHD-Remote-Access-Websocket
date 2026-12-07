@@ -406,6 +406,62 @@ class UDHDSocket():
                 return client
         return None
 
+    async def commandHandler(self,origin,id,command,param=None):
+        #handle command stuff
+        target = self.clientFromID(id)
+        if not target:
+            print(f"{origin["id"]}: Command Error: Target does not exist. ({id})")
+            return json.dumps({"type":"error","source":"command","status":404,"message":"Target does not exist"})
+        elif target.status != "UDHD_RUN":
+            print(f"{origin["id"]}: Command Error: Target's status is not UDHD_RUN ({target.id}, {target.status})")
+            return json.dumps({"type":"error","source":"command","status":405,"message":"Target is not a running UDHD "})
+        else:
+            lv = self.checkPermissions(target.extData,origin["extData"])
+            if lv <= 1:
+                print(f"{origin["id"]}: Command Error: Client is not authorized to control this UDHD ({target.id})")
+                return json.dumps({"type":"error","source":"command","status":403,"message":"You do not have permission to control this UDHD"})
+            else:
+                parameter = None
+                if param != None:
+                    if origin["raw"]:
+                        parameter = parse.unquote_plus(param)
+                    else:
+                        parameter = param
+                print(f"{origin["id"]}: Handling command: {command} with paramter {parameter} and target {target.id}")
+                if target.extData["compat"] == 0:
+                    slotStr = str(target.extData["compat_slot"])
+                    if len(slotStr) == 1:
+                        slotStr = "0"+slotStr
+                    if command == 0: #Query
+                        await target.send_msg(f"{slotStr}0-",self.error_handler)
+                    elif command == 1: #Dial Normally. Requires 2 Commands for Older Units
+                        await target.send_msg(f"{slotStr}A{parameter}",self.error_handler)
+                        await target.send_msg(f"{slotStr}1-",self.error_handler)
+                    elif command == 2: #Dial Instantly. Requires 2 Commands for Older Units
+                        await target.send_msg(f"{slotStr}A{parameter}",self.error_handler)
+                        await target.send_msg(f"{slotStr}3-",self.error_handler)
+                    elif command == 3: #Cancel Dial
+                        await target.send_msg(f"{slotStr}6-",self.error_handler)
+                    elif command == 4: #Close Wormhole (why are these 2 switched on the old one...)
+                        await target.send_msg(f"{slotStr}5-",self.error_handler)
+                    elif command == 5: #Iris Toggle
+                        await target.send_msg(f"{slotStr}4-",self.error_handler)
+                    elif command == 6: #IDC Toggle
+                        await target.send_msg(f"{slotStr}7-",self.error_handler)
+                    elif command == 7: #IDC Code
+                        await target.send_msg(f"{slotStr}B{parameter}",self.error_handler)
+                    elif command == 8: #GDO Code
+                        await target.send_msg(f"{slotStr}C{parameter}",self.error_handler)
+                    elif command == 9: #DHD Dialing (Not Supported)
+                        pass
+                else:
+                    if parameter:
+                        finalMessage = str(command) + str(parameter)
+                    else:
+                        finalMessage = str(command)
+                    await target.send_msg(finalMessage,self.error_handler)
+                return json.dumps({"type":"success","source":"command","status":200,"message":"Command Sent"})
+
     async def message_handler(self,socket,msg):
         if socket.pinged:
             socket.pinged = False
@@ -443,60 +499,19 @@ class UDHDSocket():
                         print(f"{socket.id}: Missing required fields for 'command' type")
                         await socket.send_msg(json.dumps({"type":"error","source":"command","status":400,"message":"Missing either 'target' or 'command' field."}),self.error_handler)
                     else:
-                        target = self.clientFromID(data["target"])
-                        if not target:
-                            print(f"{socket.id}: Command Error: Target does not exist. ({data["target"]})")
-                            await socket.send_msg(json.dumps({"type":"error","source":"command","status":404,"message":"Target does not exist"}),self.error_handler)
-                        elif target.status != "UDHD_RUN":
-                            print(f"{socket.id}: Command Error: Target's status is not UDHD_RUN ({target.id}, {target.status})")
-                            await socket.send_msg(json.dumps({"type":"error","source":"command","status":405,"message":"Target is not a running UDHD "}),self.error_handler)
+                        if "parameter" in data:
+                            response = await self.commandHandler({
+                                "id":socket.id,
+                                "raw":socket.extData["raw"],
+                                "extData":socket.extData
+                            },data["target"],data["command"],data["parameter"])
                         else:
-                            lv = self.checkPermissions(target.extData,socket.extData)
-                            if lv <= 1:
-                                print(f"{socket.id}: Command Error: Client is not authorized to control this UDHD ({target.id})")
-                                await socket.send_msg(json.dumps({"type":"error","source":"command","status":403,"message":"You do not have permission to control this UDHD"}),self.error_handler)
-                            else:
-                                command = data["command"]
-                                parameter = None
-                                if "parameter" in data:
-                                    if socket.extData["raw"]:
-                                        parameter = parse.unquote_plus(data["parameter"])
-                                    else:
-                                        parameter = data["parameter"]
-                                print(f"{socket.id}: Handling command: {command} with paramter {parameter} and target {target.id}")
-                                if target.extData["compat"] == 0:
-                                    slotStr = str(target.extData["compat_slot"])
-                                    if len(slotStr) == 1:
-                                        slotStr = "0"+slotStr
-                                    if command == 0: #Query
-                                        await target.send_msg(f"{slotStr}0-",self.error_handler)
-                                    elif command == 1: #Dial Normally. Requires 2 Commands for Older Units
-                                        await target.send_msg(f"{slotStr}A{parameter}",self.error_handler)
-                                        await target.send_msg(f"{slotStr}1-",self.error_handler)
-                                    elif command == 2: #Dial Instantly. Requires 2 Commands for Older Units
-                                        await target.send_msg(f"{slotStr}A{parameter}",self.error_handler)
-                                        await target.send_msg(f"{slotStr}3-",self.error_handler)
-                                    elif command == 3: #Cancel Dial
-                                        await target.send_msg(f"{slotStr}6-",self.error_handler)
-                                    elif command == 4: #Close Wormhole (why are these 2 switched on the old one...)
-                                        await target.send_msg(f"{slotStr}5-",self.error_handler)
-                                    elif command == 5: #Iris Toggle
-                                        await target.send_msg(f"{slotStr}4-",self.error_handler)
-                                    elif command == 6: #IDC Toggle
-                                        await target.send_msg(f"{slotStr}7-",self.error_handler)
-                                    elif command == 7: #IDC Code
-                                        await target.send_msg(f"{slotStr}B{parameter}",self.error_handler)
-                                    elif command == 8: #GDO Code
-                                        await target.send_msg(f"{slotStr}C{parameter}",self.error_handler)
-                                    elif command == 9: #DHD Dialing (Not Supported)
-                                        pass
-                                else:
-                                    if parameter:
-                                        finalMessage = str(command) + str(parameter)
-                                    else:
-                                        finalMessage = str(command)
-                                    await target.send_msg(finalMessage,self.error_handler)
-                                await socket.send_msg(json.dumps({"type":"success","source":"command","status":200,"message":"Command Sent"}),self.error_handler)
+                            response = await self.commandHandler({
+                                "id":socket.id,
+                                "raw":socket.extData["raw"],
+                                "extData":socket.extData
+                            },data["target"],data["command"])
+                        await socket.send_msg(response,self.error_handler)
 
     async def run_check(self,socket):
         if socket.status == "END":
