@@ -67,11 +67,13 @@ class UDHDSocket():
         elif(path == "/command"):
                     queries = parse.parse_qs(fullTest.query)
                     if not "key" in queries or not "command" in queries or not "target" in queries:
-                        resp = connection.respond(401,json.dumps({"status":401,"message":"missing a required parameter"}))
+                        resp = connection.respond(400,json.dumps({"status":400,"message":"missing a required parameter"}))
                         resp.headers["content-type"] = "application/json"
                         return resp
                     else:
                         keys = queries["key"]
+                        is_user_admin = False
+                        is_user_bypass = False
                         for key in keys:
                             if self.config.isAdmin(key):
                                 is_user_admin = True
@@ -84,12 +86,12 @@ class UDHDSocket():
                             "bypass": is_user_bypass,
                             "unsafe": False
                         }
-                        if "parameter" in data:
+                        if "parameter" in queries:
                             response = await self.commandHandler({
                                 "id":str(keys),
                                 "raw":False,
                                 "extData":extData
-                            },data["target"],data["command"],data["parameter"])
+                            },queries["target"][0],queries["command"][0],queries["parameter"][0])
                         else:
                             response = await self.commandHandler({
                                 "id":str(keys),
